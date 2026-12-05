@@ -4,8 +4,8 @@
 "only the message"
 
 
-from .default import Event
 from .objects import Data
+from .utility import Event
 
 
 class Message(Data):
@@ -14,12 +14,12 @@ class Message(Data):
 
     def __init__(self):
         super().__init__()
-        self._ready= Event()
+        self._ready = Event()
         self._thr = None
         self.args = []
         self.cmd = ""
         self.index = 0
-        self.kind = "msg"
+        self.kind = "message"
         self.orig = ""
         self.rest = ""
         self.result = []
@@ -32,9 +32,22 @@ class Message(Data):
         "show interface."
         self.reply(f"{self.cmd} {text}")
 
+    def isready(self):
+        "see if message is processed."
+        return self._ready.is_set()
+
     def ok(self, text=""):
         "print ok response."
         self.reply(f"ok {text}".strip())
+
+    def parse(self):
+        "parse message."
+        try:
+            self.cmd, *self.args = self.text.split()
+            self.rest = " ".join(self.args)
+            return True
+        except ValueError:
+            return False
 
     def ready(self):
         "flag msg as ready."
@@ -44,11 +57,15 @@ class Message(Data):
         "add text to result."
         self.result.append(text)
 
+    def thread(self, thr):
+        "set running thread."
+        self._thr = thr
+
     def wait(self, timeout=0.0):
         "wait for completion."
-        self._ready.wait(timeout or None)
         if self._thr:
             self._thr.join(timeout or None)
+        self._ready.wait(timeout or None)
 
 
 def __dir__():

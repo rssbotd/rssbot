@@ -4,7 +4,7 @@
 "one config to rule them all"
 
 
-from .methods import Method
+from .objects import Methods
 
 
 class Config(type):
@@ -13,26 +13,27 @@ class Config(type):
 
     def __getattr__(cls, key):
         if key in dir(cls):
-            return cls.__getattribute__(key)
+            return super().__getattribute__(key)
         return ""
 
     def __str__(cls):
-        return str(Method.skip(dict(cls.__dict__)))
-
-
-class Cfg(metaclass=Config):
-
-    "inheritable config"
+        return str(Methods.skip(cls))
 
 
 class Main(metaclass=Config):
 
     "main config"
 
+    level = ""
     mods = ""
-    name = Method.pkgname(Config)
+    name = Methods.pkgname(Config)
     otxt = ""
     path = ""
+
+
+class Cfg(metaclass=Config):
+
+    "inheritable config"
 
 
 def __dir__():

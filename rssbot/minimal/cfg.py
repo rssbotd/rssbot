@@ -4,20 +4,20 @@
 "configuration"
 
 
-from rssbot.defines import Data, Disk, Method, Mods
+from rssbot.defines import Dicts, Disk, Main, Methods, Mods, Parser
 
 
 def cfg(msg):
     "configure modules."
+    Parser.parse(msg)
     if not msg.args:
         mods = "main," + Mods.has('Config')
-        mods = mods.removesuffix(",")
+        if mods and mods[-1] == ",":
+            mods = mods[:-1]
         msg.iface(f"<{mods}>")
         return
     name = msg.args[0]
-    config = Data()
-    Disk.read(config, name, "config")
-    if name != "main" and not config:
+    if name != "main":
         mod = Mods.get(name)
         if not mod:
             msg.reply(f"no {name} module found.")
@@ -26,15 +26,19 @@ def cfg(msg):
         if not config:
             msg.reply(f"no {name} config found.")
             return
+    else:
+        config = Main
     if not msg.sets:
         msg.reply(
-            Method.fmt(
-                config,
-                Method.keys(config),
+            Dicts.fmt(
+                vars(config),
+                vars(config).keys(),
                 skip=["word",]
             )
         )
         return
-    Method.edit(config, msg.sets)
-    Disk.write(config, name, "config")
+    dct = {}
+    Dicts.edit(dct, msg.sets)
+    Methods.update(config, dct)
+    Disk.write(vars(config), name, "config")
     msg.ok()

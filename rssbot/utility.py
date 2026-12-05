@@ -1,4 +1,6 @@
 # This file is placed in the Public Domain.
+# pylint: disable=unused-import
+# ruff: noqa: F401
 
 
 "usefulness"
@@ -9,14 +11,28 @@ import time
 import uuid
 
 
-from datetime import datetime
+from datetime  import datetime
+from pathlib   import Path
+from queue     import Queue
+from threading import Event, RLock, Thread
 
 
-from .default import Formatter, Log, Path, StreamHandler
-from .default import TimedRotatingFileHandler, basicConfig
+from logging.handlers import TimedRotatingFileHandler
+from logging          import basicConfig, Formatter, StreamHandler
+from logging          import getLogger as Log
 
 
 logger = Log(__name__)
+
+
+a = os.path.abspath
+d = os.path.dirname
+e = os.path.exists
+f = os.path.isfile
+i = os.path.isdir
+j = os.path.join
+n = os.path.normpath
+x = os.path.expanduser
 
 
 class Format(Formatter):
@@ -43,9 +59,17 @@ class Logging:
     formats = "%(message)s"
 
     @classmethod
+    def configure(cls):
+        "configure logging."
+        from .configs import Main
+        Main.level = Main.level or "warning"
+        cls.size(len(Main.name))
+        cls.level(Main.level)
+
+    @classmethod
     def enable(cls, path, log):
         "enabke module logger."
-        formatter = Format(Logging.formats, Logging.datefmt)
+        formatter = Format(Logging.format, Logging.datefmt)
         filehandler = TimedRotatingFileHandler(path, 'midnight')
         filehandler.setFormatter(formatter)
         if log.handlers:
@@ -58,7 +82,7 @@ class Logging:
     @classmethod
     def level(cls, loglevel):
         "set log level."
-        formatter = Format(cls.formats, cls.datefmt)
+        formatter = Format(cls.format, cls.datefmt)
         stream = StreamHandler()
         stream.setFormatter(formatter)
         try:
@@ -82,7 +106,9 @@ class Logging:
 
 class MD5:
 
-    "module md5sums"
+    "module md5sum"
+
+    coremd5 = None
 
     @classmethod
     def check(cls, md5s):
@@ -90,14 +116,14 @@ class MD5:
         ok = True
         if not __spec__:
             return ok
-        path = os.path.dirname(str(__spec__.origin))
-        if not os.path.exists(path):
+        path = d(str(__spec__.origin))
+        if not e(path):
             return False
         for pth in os.listdir(path):
             if pth.startswith("__") or not pth.endswith(".py") or "statics" in pth:
                 continue
             name = pth[:-3]
-            modpath = os.path.join(path, pth)
+            modpath = j(path, pth)
             if md5s and cls.md5(modpath) != md5s.get(name):
                 logger.warning("mismatch %s", name)
                 ok = False
@@ -112,8 +138,8 @@ class MD5:
             return ""
         txt = Utils.source(statics)
         if txt:
-            return cls.source(txt)[:7].upper()
-        return None
+            cls.coremd5 = cls.source(txt)[:7].upper()
+        return cls.coremd5
 
     @classmethod
     def createmd5(cls, path, data):
@@ -122,12 +148,12 @@ class MD5:
             if pth.startswith("__") or not pth.endswith(".py") or "statics" in pth:
                 continue
             name = pth[:-3]
-            data[name] = cls.md5(os.path.join(path, pth))
+            data[name] = cls.md5(j(path, pth))
 
     @classmethod
     def md5(cls, path):
         "calculate md5sum of a file."
-        if not os.path.exists(path):
+        if not e(path):
             return ""
         import hashlib
         md5s = hashlib.md5()
@@ -146,7 +172,7 @@ class MD5:
 
 class Time:
 
-    "time related utilities."
+    "time related utilities"
 
     starttime = time.time()
     times = (
@@ -249,41 +275,28 @@ class Utils:
     "useful functions"
 
     @staticmethod
-    def cdir(path):
-        "create directory."
-        if os.path.exists(path):
-            return
-        pth = Path(path)
-        if not os.path.exists(pth.parent):
-            pth.parent.mkdir(parents=True, exist_ok=True)
-
-    @staticmethod
     def clsname(obj):
-        "return classname of an object."
-        return obj.__class__.__name__
-
-    @staticmethod
-    def funcname(obj):
-        "return functionname."
-        try:
+        "class name of an object."
+        if isinstance(obj, type):
             return obj.__name__
-        except AttributeError:
-            return ""
+        if "__self__" in dir(obj):
+            return obj.__self__.__class__.__name__
+        return obj.__class__.__name__
 
     @staticmethod
     def home(name):
         "return home working directory."
-        return os.path.expanduser(f"~/.{name}")
+        return x(f"~/.{name}")
 
     @staticmethod
     def listdir(path, ignore=""):
         "list modules in a directory."
         return [
-                x[:-3] for x in os.listdir(path)
-                if x.endswith(".py") and
-                not x.startswith("__") and
-                x[:-3] not in Utils.spl(ignore)
-               ]
+            x[:-3] for x in os.listdir(path)
+            if x.endswith(".py") and
+            not x.startswith("__") and
+            x[:-3] not in Utils.spl(ignore)
+        ]
 
     @staticmethod
     def shortid():
@@ -315,14 +328,28 @@ class Utils:
     @staticmethod
     def strip(path, nrchar=3):
         "strip filename from path."
-        return os.path.join(*path.split(os.sep)[-nrchar:])
+        return j(*path.split(os.sep)[-nrchar:])
 
 
 def __dir__():
     return (
-        'MSS',
+        'Event',
         'Format',
+        'Log',
         'Logging',
+        'Path',
+        'Queue',
+        'RLock',
+        'Thread',
         'Time',
-        'Utils'
+        'Utils',
+        'a',
+        'd',
+        'datetime',
+        'e',
+        'f',
+        'i',
+        'j',
+        'n',
+        'x'
     )

@@ -7,9 +7,10 @@
 import os
 
 
-from .default import Log
-from .methods import Method
-from .utility import MD5, Utils
+from .configs import Main
+from .objects import Methods
+from .persist import Workdir
+from .utility import MD5, Log, Utils, e, j, n
 
 
 logger = Log(__name__)
@@ -19,10 +20,20 @@ class Mods:
 
     "modules"
 
-    core = {}
     dirs = {}
     md5s = {}
     mods = {}
+
+    @classmethod
+    def configure(cls):
+        "configure modules."
+        cls.dir("modules", Workdir.moddir())
+        cls.dir(f"{Main.name}.modules", cls.moddir())
+        if Main.path:
+            for pth in Utils.spl(Main.path):
+                pth = n(pth)
+                pkgname = pth.rsplit(os.sep, maxsplit=1)[-1]
+                cls.dir(pkgname, pth)
 
     @classmethod
     def dir(cls, pkgname, path):
@@ -37,8 +48,8 @@ class Mods:
             mod = cls.mods.get(modname, None)
             if mod:
                 return mod
-            fnm = os.path.join(path, name + ".py")
-            if not os.path.exists(fnm):
+            fnm = j(path, name + ".py")
+            if not e(fnm):
                 continue
             if not force and cls.md5s:
                 md5 = MD5.md5(fnm)
@@ -74,12 +85,12 @@ class Mods:
 
     @classmethod
     def list(cls, skip=""):
-        "comma seperated list of available modules."
+        "list of available modules."
         mods = []
         for name, path in cls.dirs.items():
             if name in skip:
                 continue
-            if not os.path.exists(path):
+            if not e(path):
                 continue
             mods.extend(Utils.listdir(path))
         return sorted(set(mods))
@@ -87,28 +98,16 @@ class Mods:
     @classmethod
     def moddir(cls, name="modules"):
         "return package modules path."
-        return os.path.join(Method.where(Mods), name)
+        return j(Methods.where(Mods), name)
 
     @classmethod
-    def statics(cls):
-        "read table,"
-        try:
-            from .statics import CORE
-            cls.core.update(CORE)
-        except (ImportError, SyntaxError, ValueError):
-            pass
+    def table(cls):
+        "read table."
         try:
             from .statics import MODULES
             cls.md5s.update(MODULES)
         except (ImportError, SyntaxError, ValueError):
             pass
-
-    @classmethod
-    def table(cls):
-        "read static tables."
-        cls.statics()
-        if cls.core:
-            MD5.check(cls.core)
 
 
 def __dir__():

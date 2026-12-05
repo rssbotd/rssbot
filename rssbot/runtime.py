@@ -4,6 +4,7 @@
 "runtime"
 
 
+import os
 import sys
 import time
 
@@ -11,8 +12,8 @@ import time
 from argparse import SUPPRESS, ArgumentParser, RawTextHelpFormatter
 
 
-from .defines import MD5, Booting, Cmd, Commands, Errors, Main, Message
-from .defines import Method, Mods, Screen, Workdir
+from .defines import Boot, Client, Commands, Main, MD5, Message
+from .defines import Methods, Mods, Workdir
 
 
 class Arguments:
@@ -22,7 +23,7 @@ class Arguments:
     @classmethod
     def getargs(cls):
         "parse commandline arguments."
-        Main.name = Main.name or Method.pkgname(Main)
+        Main.name = Main.name or Methods.pkgname(Main)
         theparser = cls.getparser()
         group = theparser.add_mutually_exclusive_group()
         group.add_argument("-c", "--console", action="store_true", help="start a console.")
@@ -43,7 +44,7 @@ class Arguments:
         optparser.add_argument("--scanner", action="store_true", help="do full modules scan on boot.")
         optparser.add_argument("--wdr", default="", help="set modules directory.")
         args, arguments = theparser.parse_known_args()
-        Method.update(Main, args)
+        Methods.update(Main, vars(args))
         Main.otxt = " ".join(arguments)
 
     @classmethod
@@ -58,9 +59,53 @@ class Arguments:
         )
 
 
-class Kernel(Booting):
+class Daemon:
 
-    "at first"
+    "detach from console"
+
+    @classmethod
+    def daemon(cls):
+        "run in the background."
+        pid = os.fork()
+        if pid != 0:
+            os._exit(0)
+        os.setsid()
+        pid2 = os.fork()
+        if pid2 != 0:
+            os._exit(0)
+        if not Main.verbose:
+            cls.null(sys.stdin)
+            cls.null(sys.stdout)
+            cls.null(sys.stderr)
+        os.umask(0o077)
+        if not Main.nochdir:
+            os.chdir("/")
+        os.nice(10)
+
+    @classmethod
+    def null(cls, iostream):
+        "route to /dev/null."
+        with open('/dev/null', 'r', encoding="utf-8") as sis:
+            os.dup2(sis.fileno(), iostream.fileno())
+
+    @classmethod
+    def pid(cls):
+        "return pid path."
+        return Workdir.pid(Main.name)
+
+    @classmethod
+    def privileges(cls):
+        "drop privileges."
+        import getpass
+        import pwd
+        pwnam2 = pwd.getpwnam(getpass.getuser())
+        os.setgid(pwnam2.pw_gid)
+        os.setuid(pwnam2.pw_uid)
+
+
+class Kernel(Boot, Daemon):
+
+    "init/shutdown"
 
     @classmethod
     def banner(cls, force=False):
@@ -68,44 +113,70 @@ class Kernel(Booting):
         if not force and not Main.verbose:
             return
         tmr = time.ctime(time.time()).replace("  ", " ")
-        print(f"{Main.name.upper()} {tmr} {Main.level.upper() or 'INFO'} ({MD5.core()})")
+        print(f"{Main.name.upper()} {tmr} {Main.level.upper() or 'INFO'} ({MD5.coremd5})")
         sys.stdout.flush()
 
     @classmethod
     def boot(cls):
-        "configure runtime."
+        "start the kernel."
+        if Main.admin:
+            Mods.dir("minimal", Mods.moddir("minimal"))
         cls.configure()
-        Mods.dir("modules", Workdir.moddir())
-        Mods.dir(f"{Main.name}.minimal", Mods.moddir("minimal"))
-        Mods.dir(f"{Main.name}.modules", Mods.moddir())
-        if Main.all:
-            Main.mods = ",".join(Mods.list())
         if Main.verbose:
             cls.banner()
+        if Main.all:
+            Main.mods = ",".join(Mods.list())
+        cls.table()
         Commands.table()
         Mods.table()
-        if Main.scanner or Main.local:
+        if Main.scanner:
             Commands.scanner()
+        Commands.add(Cmd.cmd)
 
     @classmethod
-    def errors(cls):
-        "print errors."
-        for error in Errors.errors:
-            print("\n")
-            for line in Errors.format(error):
-                print(line.rstrip())
+    def wrap(cls, func, *args, dofinal=None):
+        "restore console."
+        import termios
+        try:
+            old = termios.tcgetattr(sys.stdin.fileno())
+        except termios.error:
+            old = None
+        try:
+            cls.wrapped(func, *args)
+        except (KeyboardInterrupt, EOFError):
+            pass
+        if old and old[0]:
+            termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, old)
+        if dofinal:
+            dofinal()
 
 
-class CLI(Screen):
+class Cmd:
+
+    "basic commands"
+
+    @staticmethod
+    def cmd(msg):
+        "show commands."
+        check = len(Commands.cmds) > len(Commands.names)
+        msg.reply(",".join(sorted((check and Commands.cmds) or Commands.names)))
+
+    @staticmethod
+    def ver(msg):
+        "show verson."
+        msg.reply(f"{Main.name.upper()} {MD5.coremd5}")
+
+
+class CLI(Client):
 
     "Command Line Interface"
 
     def __init__(self):
-        Screen.__init__(self)
+        Client.__init__(self)
         self.register("command", Commands.command)
 
     def after(self, msg):
-        "wait for msg to finish"
+        "wait for msg to finish."
         msg.wait()
 
     def raw(self, text):
@@ -153,19 +224,15 @@ class Scripts:
         import readline
         readline.redisplay()
         Kernel.boot()
-        Commands.add(Cmd.cmd)
         Kernel.init(Main.mods, Main.wait)
         csl = Console()
-        csl.start()
+        csl.start(name="Console")
         Kernel.forever()
 
     @staticmethod
     def control():
         "cli script."
         Kernel.boot()
-        Commands.add(Cmd.cmd)
-        if Main.admin:
-            Commands.add(Cmd.tbl, Cmd.srv)
         cli = CLI()
         msg = Message()
         msg.kind = "command"
@@ -201,4 +268,4 @@ def main():
 
 
 # if __name__ == "__main__":
-#    main()
+#     main()

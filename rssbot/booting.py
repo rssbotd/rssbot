@@ -4,20 +4,17 @@
 "in the beginning"
 
 
-import os
 import threading
 import time
 import _thread
 
 
-from .clients import Broker, Screen
-from .configs import Main
-from .default import Event, Log
-from .excepts import Errors
+from .brokers import Broker
+from .display import Client
 from .package import Mods
 from .persist import Workdir
-from .tasking import Task, Worker
-from .utility import Logging, Utils
+from .threads import Threads
+from .utility import MD5, Event, Log, Logging, Utils
 
 
 logger = Log(__name__)
@@ -27,19 +24,17 @@ class Boot:
 
     "at startup"
 
+    core = {}
     running = Event()
     stopped = Event()
 
     @classmethod
     def configure(cls):
-        "setup basic variables"
-        Workdir.wdr = Main.wdr or Workdir.wdr or Workdir.home(Main.name)
-        Workdir.skel()
-        Logging.size(len(Main.name))
-        Logging.level(Main.level or "info")
-        Main.path = os.path.normpath(Main.path)
-        pkgname = Main.path.rsplit(os.sep, maxsplit=1)[-1]
-        Mods.dir(pkgname, Main.path)
+        "setup basic variables."
+        Logging.configure()
+        Workdir.configure()
+        Mods.configure()
+        MD5.core()
 
     @classmethod
     def forever(cls):
@@ -60,19 +55,16 @@ class Boot:
             mod = Mods.get(name)
             if not mod or "init" not in dir(mod):
                 continue
-            thrs.append(Task.start(mod.init))
+            thrs.append(Threads.start(mod.init, name=f"init {name}"))
         if thrs and wait:
             for thr in thrs:
-                try:
-                    thr.join()
-                except Exception as ex:
-                    Errors.throw(ex)
+                thr.join()
         return True
 
     @classmethod
     def shutdown(cls, wait=True):
         "call stop on clients."
-        logger.debug("shutdown")
+        logger.info("shutdown")
         for client in Broker.objs("wait"):
             logger.debug("wait %s", client)
             try:
@@ -95,92 +87,27 @@ class Boot:
         cls.stopped.set()
 
     @classmethod
+    def table(cls):
+        "read table,"
+        try:
+            from .statics import CORE
+            cls.core.update(CORE)
+        except (ImportError, SyntaxError, ValueError):
+            pass
+        if cls.core:
+            MD5.check(cls.core)
+
+    @classmethod
     def wrapped(cls, func, *args):
         "wrap function in a try/except, silence ctrl-c/ctrl-d."
         try:
             func(*args)
         except (KeyboardInterrupt, EOFError):
-            Screen.block.set()
-            Worker.block.set()
+            Client.block.set()
             _thread.interrupt_main()
-        except Exception as ex:
-            Errors.throw(ex)
-
-    @classmethod
-    def wrap(cls, func, *args, dofinal=None):
-        "restore console."
-        import termios
-        import sys
-        try:
-            old = termios.tcgetattr(sys.stdin.fileno())
-        except termios.error:
-            old = None
-        try:
-            cls.wrapped(func, *args)
-        except (KeyboardInterrupt, EOFError):
-            pass
-        if old and old[0]:
-            termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, old)
-        if dofinal:
-            dofinal()
-
-
-class Daemon:
-
-    "detach from console"
-
-    @classmethod
-    def daemon(cls):
-        "run in the background."
-        import sys
-        pid = os.fork()
-        if pid != 0:
-            os._exit(0)
-        os.setsid()
-        pid2 = os.fork()
-        if pid2 != 0:
-            os._exit(0)
-        if not Main.verbose:
-            cls.null(sys.stdin)
-            cls.null(sys.stdout)
-            cls.null(sys.stderr)
-        os.umask(0o077)
-        os.chdir("/")
-        os.nice(10)
-
-    @classmethod
-    def null(cls, iostream):
-        "route to /dev/null."
-        with open('/dev/null', 'r', encoding="utf-8") as sis:
-            os.dup2(sis.fileno(), iostream.fileno())
-
-    @classmethod
-    def pid(cls):
-        "return pid path."
-        return Workdir.pid(Main.name)
-
-    @classmethod
-    def privileges(cls):
-        "drop privileges."
-        import getpass
-        import pwd
-        pwnam2 = pwd.getpwnam(getpass.getuser())
-        os.setgid(pwnam2.pw_gid)
-        os.setuid(pwnam2.pw_uid)
-
-
-class Booting(Boot, Daemon):
-
-    "at start"
-
-    @classmethod
-    def boot(cls):
-        "starting"
 
 
 def __dir__():
     return (
         'Boot',
-        'Booting',
-        'Daemon'
     )

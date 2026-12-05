@@ -7,20 +7,25 @@
 import gc
 import html
 import logging.handlers
-import os
 import pathlib
 import re
 import urllib.parse
 
 
+from urllib.error   import HTTPError, URLError
 from urllib.parse   import unquote, urlparse, urlunparse
 from urllib.request import Request, urlopen
 
 
-from rssbot.default import Log, RLock
-from rssbot.defines import Cfg, Clients, Data, Disk, Format, JSON, JSONL, Locater
-from rssbot.defines import Logging, Main, MD5, Method, Object, Pool, Repeater
-from rssbot.defines import Runner, Utils, Watcher, Workdir
+from http.client import RemoteDisconnected
+from ssl         import SSLError
+from threading   import RLock
+
+
+from rssbot.defines import Cfg, Data, Dicts, Disk, Dump, Fleet, Format, JSON
+from rssbot.defines import JSONL, Locater, Log, Logging, MD5, Main, Methods
+from rssbot.defines import Pool, Repeater, Runner, Utils, Watcher, Workdir
+from rssbot.utility import f, j
 
 
 logger = Log(__name__)
@@ -28,7 +33,7 @@ logger = Log(__name__)
 
 def init():
     "initialize rss module."
-    Disk.read(Config, "rss", "config")
+    Methods.update(Config, Disk.read("rss", "config"))
     Run.start()
     nrs = Locater.count("rss")
     txt = f"{nrs} feeds"
@@ -55,24 +60,19 @@ class Feed(Data):
     "feed data"
 
 
-class Response(Data):
+class State(Dump):
 
-    "response object"
+    "rss state"
 
-    def __init__(self):
-        Data.__init__(self)
-        self.data = b""
-        self.reason = ""
-        self.status = None
-        self.url = ""
+    index = 0
 
 
 class Rss(Data):
 
     "feed meta data"
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, *args, **kwargs):
+        Data.__init__(self, *args, **kwargs)
         self.__deleted__ = False
         self.display_list = "title,link,author"
         self.error = ""
@@ -83,14 +83,7 @@ class Rss(Data):
         self.seen = []
         self.size = 0
         self.skip = False
-        self.status = 0
-
-
-class State(Object):
-
-    "keeping state"
-
-    index = 0
+        self.status = 600
 
 
 class Locks:
@@ -109,6 +102,7 @@ class Run:
     lock = RLock()
     configfn = ""
     modifiedfn = ""
+    state = State()
     statefn = ""
     index = 0
 
@@ -118,48 +112,51 @@ class Run:
         if cls.file is None:
             return
         with cls.lock:
-            cls.file.seek(State.index, 0)
+            cls.file.seek(cls.state.index, 0)
             while True:
                 line = cls.file.readline()
                 if not line:
                     break
                 feed = Feed()
-                Method.construct(feed, JSONL.loads(line.strip()))
-                txt = cls.display(feed)
+                Methods.update(feed, JSONL.loads(line.strip()))
+                txt = cls.display(vars(feed))
                 if not Run.got(txt, feed):
-                    Clients.announce(txt)
-            State.index = cls.file.tell()
-        Disk.write(State, cls.statefn)
+                    Fleet.announce(txt)
+            cls.state.index = cls.file.tell()
         gc.collect(0)
 
     @classmethod
     def clear(cls):
         "retry all failed feeds."
         counter = 0
-        for fnm, feed in Locater.find(Method.fqn(Rss)):
-            if feed.skip:
-                feed.skip = False
-                Disk.write(feed, fnm)
+        for fnm, fed in Locater.find("rss"):
+            if fed.get("skip", False):
+                fed["error"] = ""
+                fed["skip"] = False
+                Disk.write(fed, fnm)
                 counter += 1
-        logger.debug("clear %s", counter)
+                if counter >= 10:
+                    break
+        if counter:
+            logger.debug("clear %s", counter)
         return counter
 
     @classmethod
-    def display(cls, obj, name=None):
+    def display(cls, dct):
         "display feed."
         displaylist = ""
-        if name in obj:
-            result = f"[{obj.name}] "
+        if Dicts.exists(dct, 'name'):
+            result = f"[{dct['name']}] "
         else:
             result = ""
         try:
-            displaylist = Method.get(obj, "display_list") or "title,link"
+            displaylist = dct.get("display_list", "title,link")
         except AttributeError:
             displaylist = "title,link,author"
         for key in displaylist.split(","):
             if not key:
                 continue
-            data = Method.get(obj, key, None)
+            data = dct.get(key, None)
             if not data:
                 continue
             stripped = Fetcher.striphtml(data.replace("\n", " ").rstrip())
@@ -184,9 +181,11 @@ class Run:
     def got(cls, text, feed):
         "verify whether text has already been seen."
         md5 = MD5.source(text)[:7]
-        if md5 in feed.seen:
+        if md5 in feed.get("seen", []):
             return True
-        feed.seen.insert(0, md5)
+        if not feed.get("seen", False):
+            feed["seen"] = []
+        feed.get("seen", []).insert(0, md5)
         return False
 
     @classmethod
@@ -201,10 +200,10 @@ class Run:
         if Pool.busy():
             logger.debug("next!")
             return 0
-        for fnm, feed in Locater.find(Method.fqn(Rss)):
-            if feed.skip:
+        for fnm, fed in Locater.find("rss"):
+            if fed.get("skip", False):
                 continue
-            Pool.put((fnm, feed, silent))
+            Pool.put((fnm, fed, silent))
             nrs += 1
         return nrs
 
@@ -212,19 +211,19 @@ class Run:
     def start(cls, once=False):
         "initialise module."
         if Config.save:
-            cls.path = os.path.join(Workdir.logdir("rss"), 'rss.log')
+            cls.path = j(Workdir.logdir("rss"), 'rss.log')
             Utils.cdir(cls.path)
             pathlib.Path(cls.path).touch()
             with open(cls.path, "a+", encoding="utf-8") as file:
                 cls.file = file
             cls.enable(cls.path)
             Watcher.add(cls.path, cls.callback)
-            Watcher.start()
-        cls.statefn = Locater.last(State) or Disk.ident(State)
+            Watcher.start(name="Watcher")
+        cls.state.load()
         Pool.init(2, Fetching)
         if not once:
             Repeater.add(Config.polltime, cls.run)
-            Repeater.add(7200, cls.clear)
+            Repeater.add(120, cls.clear)
             Repeater.start()
 
     @classmethod
@@ -235,74 +234,102 @@ class Run:
     @classmethod
     def sync(cls):
         "sync state to disk."
-        if cls.index > State.index:
-            State.index = cls.index
-            Disk.write(State, cls.statefn)
+        if cls.index > cls.state.index:
+            cls.state.index = cls.index
+            cls.state.dump()
 
 
 class Fetching(Runner):
 
     "teh fetcher"
 
-    def __init__(self):
-        Runner.__init__(self)
+    skiptype = (
+        'TimeoutError',
+        'RemoteDisconnected'
+    )
 
-    def doskip(self, errno):
-        "check whether to log."
-        return errno >= 400
+    skiptxt = (
+        'not known',
+        'not valid',
+        'Connection refused',
+        'No address associated',
+        'has expired',
+        'self-signed',
+        'internal error',
+        'violation of protocol'
+    )
 
-    def getfeed(self, fnm, feed, items):
+    def doskip(self, err):
+        "check whether to skip feed."
+        if int(err.code or 0) >= 400:
+            return True
+        for typ in self.skiptype:
+            if typ in err.type:
+                return True
+        reason = str(err.reason)
+        return any(txt in reason for txt in self.skiptxt)
+
+    def fetch(self, fnm, feed):
         "fetch a feed."
-        response = Fetcher.geturl(feed.rss)
-        if not response.data:
-            if response.status and self.doskip(response.status):
-                feed.status = response.status
-                feed.error = response.error
-                feed.skip = True
-                Disk.write(feed, fnm)
-                logger.warning("skipt %s %s %s", feed.rss, response.status, response.reason)
-            yield Feed()
-        else:
-            logger.debug("fetch %s", feed.rss)
-            if "link" not in items:
-                items += ",link"
-            yield from RSS.parse(
-                                 str(response.data, "utf-8", errors='ignore'),
-                                 (feed.rss.endswith("atom") and "entry") or "item",
-                                 items
-                                ) or []
+        url = feed.get("rss", None)
+        if not url:
+            return
+        errr = None
+        try:
+            return Fetcher.geturl(url)
+        except (ConnectionResetError, RemoteDisconnected, TimeoutError) as ex:
+            errr = ex
+        except (SSLError, HTTPError, URLError) as ex:
+            errr = ex
+        error = Data()
+        Methods.update(error, vars(errr))
+        error.type = str(type(errr))
+        if error.code == 304:
+            logger.debug("%s %s", feed["rss"], error.code)
+            return
+        feed["status"] = error.code or error.errno or error.status
+        feed["error"] = str(error.msg or error.reason or "none")
+        if self.doskip(error):
+            feed["skip"] = True
+            Disk.write(feed, fnm)
+        logger.debug("%s %s %s", feed["rss"], feed["status"], feed["error"])
 
-    def run(self, *args, **kwargs):
+    def getfeed(self, fnm, feed):
+        "fetch a feed."
+        data = self.fetch(fnm, feed)
+        if not data:
+            return []
+        return RSS.parse(data,
+                         (feed.get("rss", "").endswith("atom") and "entry") or "item",
+                         feed.get("display_list", "")
+                        ) or []
+
+    def run(self, *args, **kwargs): # pylint: disable=unused-argument
         "poll all feeds."
         counter = 0
-        try:
-            fnm, feed, silent = args
-        except ValueError:
-            return counter
-        if not feed.seen:
-            feed.seen = []
+        fnm, feed, silent = args
         has = False
         gotcha = 0
-        for obj in self.getfeed(fnm, feed, feed.display_list):
+        for dct in self.getfeed(fnm, feed):
+            dct.update(feed)
             counter += 1
-            if obj is None:
+            if dct is None:
                 continue
-            if Method.isempty(obj):
+            if Dicts.isempty(dct):
                 continue
-            Method.update(obj, feed)
             if Config.save:
-                Run.log(JSON.dumps(feed))
+                Run.log(JSON.dumps(dct))
             if not silent:
-                txt = Run.display(obj)
-                if not Run.got(txt, obj):
-                    Clients.announce(txt)
+                txt = Run.display(dct)
+                if not Run.got(txt, feed):
+                    Fleet.announce(txt)
                     gotcha += 1
                     has = True
-            del obj
+            del dct
         if has:
-            feed.seen = feed.seen[:counter]
+            logger.debug("fetched %s (%s)", feed.get("rss", "none"), gotcha)
+            feed["seen"] = feed["seen"][:counter]
             Disk.write(feed, fnm)
-            logger.debug("write %s (%s)", feed.rss, gotcha)
         if counter:
             gc.collect(0)
         return counter
@@ -329,38 +356,15 @@ class Fetcher:
         "fetch an url."
         url = urlunparse(urlparse(url))
         req = Request(str(url))
-        req.add_header("User-Agent", cls.useragent(f"{Main.name.upper()} {MD5.core()}"))
+        req.add_header("User-Agent", cls.useragent(f"{Main.name.upper()} {MD5.coremd5}"))
         since = cls.modified.get(url, "")
         if since:
             req.add_header('If-Modified-Since', since)
-        response = Response()
-        response.url = url
-        response.reason = ""
-        try:
-            Method.update(response, cls.request(req))
-        except Exception as ex:
-            # pylint: disable=E1101
-            response.data = b""
-            if "reason" in dir(ex):
-                response.reason = ex.reason # type: ignore
-            else:
-                response.reason = str(ex)
-            if "status" in dir(ex):
-                response.status = ex.status # type: ignore
-            else:
-                response.status = None
-        return response
-
-    @classmethod
-    def request(cls, req):
-        "handle  a request."
-        with urlopen(req, timeout=4) as response:  # nosec
+        with urlopen(req, timeout=20) as response:  # nosec
             modi = response.headers.get('Last-Modified', "")
             if modi:
                 cls.modified[req.get_full_url()] = modi
-            response.data = response.read()
-            response.error = ""
-            return response
+            return str(response.read(), "utf-8", errors='ignore')
 
     @classmethod
     def striphtml(cls, text):
@@ -486,7 +490,7 @@ class RSS:
         "parse feed."
         for line in cls.getitems(txt, toke):
             line = line.strip()
-            feed = Feed()
+            feed = {}
             for itm in Utils.spl(items):
                 val = cls.getitem(line, itm)
                 if val:
@@ -500,22 +504,18 @@ def atr(msg):
     if not msg.rest:
         msg.iface("<stringinurl>")
         return
-    for obj in Locater.objects(Method.fqn(Rss), {'rss': msg.rest}):
-        request = Fetcher.geturl(obj.rss)
-        if not request:
+    for feed in Locater.objects("rss", {'rss': msg.rest}):
+        url = feed.get("rss", None)
+        if not url:
             continue
-        if obj.rss.endswith('atom'):
-            result = list(RSS.getitems(
-                                       str(request.data, 'utf-8', errors='ignore'),
-                                       'entry',
-                                       1
-                                      ))
-        else:
-            result = list(RSS.getitems(
-                                       str(request.data, 'utf-8', errors='ignore'),
-                                       'item',
-                                       1
-                                      ))
+        data = Fetcher.geturl(url)
+        if not data:
+            continue
+        result = list(RSS.getitems(
+                                   data,
+                                   (feed.get("rss", "").endswith("atom") and "entry") or "item",
+                                   1
+                                  ))
         resulting = []
         for x in re.findall('<.*?>', result[0]):
             if x[1] == '/' and len(x) > 4:
@@ -525,13 +525,19 @@ def atr(msg):
 
 def dpl(msg):
     "set feed items to display."
-    if len(msg.args) < 2:
-        msg.iface("<stringinurl> <item1,item2>")
+    if len(msg.args) < 1:
+        msg.iface("<stringinurl> [<item1,item2>]")
         return
-    setter = {"display_list": msg.args[1]}
-    for fnm, feed in Locater.find(Method.fqn(Rss), {"rss": msg.args[0]}):
+    if len(msg.args) == 2:
+        setter = {"display_list": msg.args[1]}
+    else:
+        setter = None
+    for fnm, feed in Locater.find("rss", {"rss": msg.args[0]}):
         if feed:
-            Method.update(feed, setter)
+            if setter is None:
+                msg.reply(feed.get("display_list", "none"))
+                return
+            feed.update(setter)
             Disk.write(feed, fnm)
     msg.ok()
 
@@ -540,12 +546,10 @@ def exp(msg):
     "export opml."
     with Locks.importlock:
         msg.reply(TEMPLATE)
-        for nrs, ooo in enumerate(Locater.objects(Method.fqn(OPML))):
-            obj = Rss()
-            Method.update(obj, ooo)
+        for nrs, dct in enumerate(Locater.objects("rss")):
             name = f"url{nrs}"
-            dipl = obj.display_list
-            url = obj.rss
+            dipl = dct.get("display_list", "title,link")
+            url = dct["rss"]
             txt = f'<outline name="{name}" display_list="{dipl}" xmlUrl="{url}"/>'
             msg.reply(" " * 12 + txt)
         msg.reply(" " * 8 + "</outline>")
@@ -559,7 +563,7 @@ def imp(msg):
         msg.iface("<filename>")
         return
     fnm = msg.args[0]
-    if not os.path.isfile(fnm):
+    if not f(fnm):
         msg.reply(f"no {fnm} file found.")
         return
     with Locks.importlock:
@@ -570,29 +574,23 @@ def imp(msg):
         nrskip = 0
         insertid = Utils.shortid()
         skipped = []
-        for obj in prs.parse(txt, "outline", "name,xmlUrl"):
-            url = obj["xmlUrl"]
+        for feed in prs.parse(txt, "outline", "name,xmlUrl"):
+            url = feed.get("xmlUrl", None)
             if url in skipped:
                 continue
             if not url.startswith("http"):
                 continue
-            has = list(Locater.find(
-                                   Method.fqn(OPML),
-                                   {"rss": url},
-                                   matching=True
-                                  ))
+            has = list(Locater.find("rss", {'rss': url}, matching=True))
             if has:
                 skipped.append(url)
                 nrskip += 1
                 continue
-            feed = Rss()
-            feed.rss = obj["xmlUrl"]
-            del obj["xmlUrl"]
-            Method.update(feed, obj)
-            uri = urllib.parse.urlparse(feed.rss)
-            feed.name = str(max(uri.netloc.split("."), key=len))
-            feed.insertid = insertid
-            Disk.write(feed)
+            feed["rss"] = feed["xmlUrl"]
+            del feed["xmlUrl"]
+            uri = urllib.parse.urlparse(url)
+            feed["name"] = str(max(uri.netloc.split("."), key=len))
+            feed["insertid"] = insertid
+            Disk.write(feed, Disk.ident(Rss))
             nrs += 1
     if nrskip:
         msg.reply(f"skipped {nrskip} urls.")
@@ -609,16 +607,12 @@ def nme(msg):
     else:
         msg.iface("<stringinurl> <name>")
         return
-    selector = {"rss": msg.args[0]}
     for fnm, fed in Locater.find(
-                                Method.fqn(Rss),
-                                selector
+                                "rss",
+                                {"rss": msg.args[0]},
                                ):
-        feed = Rss()
-        Method.update(feed, fed)
-        if feed:
-            feed.name = name
-            Disk.write(feed, fnm)
+        fed["name"] = name
+        Disk.write(fed, fnm)
     msg.ok()
 
 
@@ -627,16 +621,13 @@ def rem(msg):
     if len(msg.args) != 1:
         msg.iface("<stringinurl>")
         return
-    for fnm, fed in Locater.find(Method.fqn(Rss)):
-        feed = Rss()
-        Method.update(feed, fed)
-        if msg.args[0] not in feed.rss:
+    for fnm, fed in Locater.find("rss"):
+        if msg.args[0] not in fed.get("rss", ""):
             continue
-        if feed:
-            feed.__deleted__ = True
-            Disk.write(feed, fnm)
-            msg.ok()
-            break
+        fed["__deleted__"] = True
+        Disk.write(fed, fnm)
+        msg.ok()
+        break
 
 
 def res(msg):
@@ -646,18 +637,20 @@ def res(msg):
         return
     nrs = 0
     for fnm, fed in Locater.find(
-                                Method.fqn(Rss),
+                                "rss",
                                 removed=True
                                ):
-        feed = Rss()
-        Method.update(feed, fed)
-        if msg.args[0] not in feed.rss:
+        if msg.args and msg.args[0] not in fed.get("rss", ""):
             continue
         nrs += 1
-        feed.__deleted__ = False
-        feed.skip = False
-        Disk.write(feed, fnm)
-    msg.reply(f"{nrs} feeds restored.")
+        fed["__deleted__"] = False
+        fed['error'] = ""
+        fed["skip"] = False
+        Disk.write(fed, fnm)
+    txt = f"{nrs} feeds"
+    if nrs == 1:
+        txt = txt[:-1]
+    msg.reply(f"{txt} restored.")
 
 
 def rss(msg):
@@ -669,13 +662,13 @@ def rss(msg):
     if "http://" not in url and "https://" not in url:
         msg.reply("i need an url")
         return
-    for result in Locater.objects(Method.fqn(Rss), {"rss": url}):
+    for result in Locater.objects("rss", {"rss": url}):
         if result:
             msg.reply(f"{url} is known")
             return
-    feed = Rss()
-    feed.rss = msg.args[0]
-    Disk.write(feed)
+    data = Rss()
+    data.rss = msg.args[0]
+    Disk.write(vars(data), Disk.ident(Rss))
     msg.ok()
 
 

@@ -12,9 +12,12 @@ import time
 import _thread
 
 
-from rssbot.default import Event, Log, RLock, Queue
-from rssbot.defines import Broker, Buffer, Cfg, Commands, Disk, Main
-from rssbot.defines import Message, Mods, Method, Object, Task
+from queue     import Queue
+from threading import Event, RLock
+
+
+from rssbot.defines import Broker, Buffer, Cfg, Commands, Dicts, Disk, Log
+from rssbot.defines import Main, Message, Methods, Mods, Object, Threads
 
 
 logger = Log(__name__)
@@ -29,7 +32,7 @@ def init():
     except (KeyboardInterrupt, EOFError):
         _thread.interrupt_main()
     if irc.msgs.joined.is_set():
-        logger.info("%s", Method.fmt(irc.cfg, ["nick", "channel", "server", "port"]))
+        logger.info("%s", Dicts.fmt(Methods.todict(irc.cfg), ["nick", "channel", "server", "port"]))
     else:
         irc.stop()
     return irc
@@ -37,11 +40,11 @@ def init():
 
 class Config(Cfg):
 
-    "IRC cofniguration"
+    "IRC configuration"
 
-    name = Main.name or Method.pkgname(Mods)
+    name = Main.name or Methods.pkgname(Mods)
     channel = Main.channel or f"#{name}"
-    commands = False
+    commands = True
     control = "!"
     ignore = ["PING", "PONG", "PRIVMSG"]
     nick = name
@@ -67,12 +70,10 @@ class IRCEvent(Message):
         self.arguments = []
         self.command = ""
         self.channel = ""
-        self.gets = {}
         self.nick = ""
         self.origin = ""
         self.rawstr = ""
         self.rest = ""
-        self.sets = {}
         self.text = ""
 
 
@@ -109,6 +110,7 @@ class State(Object):
         self.pongcheck = False
         self.running = Event()
         self.stopkeep = False
+
 
 class TextWrap(textwrap.TextWrapper):
 
@@ -305,7 +307,7 @@ class IRC(Buffer):
 
     def keep(self):
         "keep alive loop."
-        while not self.stopped.is_set():
+        while self.running.is_set():
             if self.state.stopkeep:
                 self.state.stopkeep = False
                 break
@@ -315,7 +317,7 @@ class IRC(Buffer):
             self.state.latest = time.time()
             for _x in range(self.cfg.sleep*10):
                 time.sleep(0.1)
-                if self.stopped.is_set():
+                if not self.running.is_set():
                     break
             self.docommand("PING", self.cfg.server)
             if self.state.pongcheck:
@@ -381,7 +383,6 @@ class IRC(Buffer):
         else:
             obj.channel = obj.nick
         return self.post(obj, rawstr, arguments)
-
 
     def poll(self):
         "poll on the socket for an msg."
@@ -473,11 +474,11 @@ class IRC(Buffer):
         self.state.keeprunning = False
         self.state.stopkeep = True
         self.stop()
-        Task.start(init)
+        Threads.start(init)
 
     def rlog(self, txt):
         "log function that ignore ping/pong/etc."
-        for ign in Config.ignore:
+        for ign in self.cfg.ignore:
             if ign in str(txt):
                 return
         logger.debug(txt)
@@ -504,9 +505,10 @@ class IRC(Buffer):
             self.buffer.append(line)
         self.state.lastline = splitted[-1]
 
-    def start(self, daemon=True):
+    def start(self, **kwargs):
         "start client."
-        Disk.read(self.cfg, "irc", "config")
+        cfg = Disk.read("irc", "config") or {}
+        Methods.update(self.cfg, cfg)
         if self.cfg.channel not in self.channels:
             self.channels.append(self.cfg.channel)
         self.msgs.connected.clear()
@@ -514,8 +516,8 @@ class IRC(Buffer):
         self.msgs.ready.clear()
         Buffer.start(self)
         if not self.state.keeprunning:
-            Task.start(self.keep, daemon=daemon)
-        Task.start(self.doconnect)
+            Threads.start(self.keep, **kwargs)
+        Threads.start(self.doconnect, **kwargs)
 
     def stop(self):
         "stop client."
@@ -550,7 +552,7 @@ def cb_error(msg):
     bot = Broker.get(msg.orig)
     bot.state.nrerror += 1
     bot.state.error = msg.text
-    logger.debug(Method.fmt(msg))
+    logger.debug(Dicts.fmt(msg))
 
 
 def cb_h903(msg):
@@ -591,8 +593,8 @@ def cb_notice(msg):
     "notice callback."
     bot = Broker.get(msg.orig)
     if msg.text.startswith("VERSION"):
-        name = Config.name.upper()
-        ver = Config.version
+        name = bot.cfg.name.upper()
+        ver = bot.cfg.version
         user = bot.cfg.username
         txt = f"\001VERSION {name} {ver} - {user}\001"
         bot.docommand("NOTICE", msg.channel, txt)
@@ -613,8 +615,8 @@ def cb_privmsg(msg):
         if msg.text:
             msg.text = msg.text[0].lower() + msg.text[1:]
         if msg.text:
-            name = msg.text and msg.text.split()[0]
-            Task.start(Commands.command, msg, name=name)
+            kwargs = {"name": msg.text and msg.text.split()[0]}
+            Threads.start(Commands.command, msg, **kwargs)
 
 
 def cb_quit(msg):

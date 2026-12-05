@@ -5,60 +5,30 @@
 
 
 CORE = {
-    "booting": "3304defe6e6105134c34086a8905f5bc",
-    "clients": "3b510081849e5bc4417b8f13bec66fcd",
-    "command": "0a8e4a406efb5ece89b3c6ac05aae370",
-    "configs": "cd3a6bfd128bcee5a8a34a7dca7a94c6",
-    "default": "bc98f05c214bfd7a32e91aae99aff8a1",
-    "defines": "a88b892e75a14389c0448f9a422527c3",
-    "encoder": "92abad042c1efdf77a6cedb20c482f53",
-    "excepts": "4f37c69852e5d51aacfc0ab0ffab1df1",
-    "handler": "ce2669417c97854896fad10446923423",
-    "looping": "ca59722b4b2a188bda75cbcc10abae78",
-    "message": "89b8bc852972d13dcf3b29235e05b767",
-    "methods": "5563fb8e308909d3efd27d2a07f1f432",
-    "objects": "e7d8664b921306546ac5df9bf30c9b65",
-    "package": "44b2ca8c92882d14a5feb27d315e17cb",
-    "persist": "ddc9e0d46ec7fef070d629d9a8ce13aa",
-    "pooling": "76c57d81410b074f47593430e566a4b8",
-    "repeats": "31c1498ba4eb490a9dedcab4b0aec52c",
-    "require": "243607f8eaf604e539cf462f3a22f676",
-    "runtime": "da4ce21d4602b662922ad27d4092fcb7",
-    "tasking": "bebdedd62e611d13458cdaf917201988",
-    "typings": "27741c2543077c3835f7f460a3538ceb",
-    "utility": "5b97aa86664d52c6fd70d24d36ec2e00",
-    "watcher": "3d8fc9b9c5eab372b3f349e18fe8479a"
+    "booting": "c95b2073013c6ec1b2ae5b0039db0e91",
+    "brokers": "ef820d77aaf883160c4da671312488c6",
+    "command": "db4ceed460e3339dc00cede32c03a8aa",
+    "configs": "cd319642c4cc5771a3645c75c3240181",
+    "defines": "e73e12b4686554e94cea3c415a04338f",
+    "display": "f004cbeea76e35189c8bf96cad125da4",
+    "encoder": "51af17efa43d131b6726426c32c7e124",
+    "handler": "0ee7651225deb149cb16bbe16ec429ad",
+    "message": "e781619e567aef7a6cff5dd22ba22fa9",
+    "objects": "f6ccee3578a0fc4c288f4a45323fc665",
+    "package": "b3db8b9b28fb2424d6454c9a288835ae",
+    "parsers": "e0a22bc9e56c75f3330e89b1b742bdf1",
+    "persist": "1c9ffd4e8303b81c02fea0bb30096bdd",
+    "repeats": "ef7553f20b0c6eeda90c9927792e7e21",
+    "runtime": "b3efca60f35316ae299be90ef93520a5",
+    "threads": "654ba8125c29884cc79c9cec2edaa0a8",
+    "utility": "38bd4d6fbd6360dbd58a2827a617f770"
 }
 
 
-MODULES = {
-    "cfg": "6903a606e51260c49c8a4cdb29ac46ed",
-    "fnd": "c835df36570cc03b0f30c0d822c5c26b",
-    "irc": "9a184f472bc5d353106554ea78a10029",
-    "rss": "2b95ab4258973327e2230947a087dece",
-    "srv": "cdc425340befc48dcc42cc877772045a",
-    "upt": "582b5feccfc18b982e91b9626b5885ac",
-    "ver": "d5ffb6fd77410a926fdfb133cc0533c3"
-}
+MODULES = {}
 
 
-NAMES = {
-    "atr": "rss",
-    "cfg": "cfg",
-    "dpl": "rss",
-    "exp": "rss",
-    "fnd": "fnd",
-    "imp": "rss",
-    "nme": "rss",
-    "pwd": "irc",
-    "rem": "rss",
-    "res": "rss",
-    "rss": "rss",
-    "srv": "srv",
-    "syn": "rss",
-    "upt": "upt",
-    "ver": "ver"
-}
+NAMES = {}
 
 
 def __dir__():
