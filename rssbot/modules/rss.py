@@ -310,7 +310,7 @@ class Fetching(Runner):
             return []
         return RSS.parse(data,
                          (feed.get("rss", "").endswith("atom") and "entry") or "item",
-                         feed.get("display_list", "")
+                         feed.get("display_list", "title,link")
                         ) or []
 
     def run(self, *args, **kwargs): # pylint: disable=unused-argument
@@ -320,7 +320,6 @@ class Fetching(Runner):
         has = False
         gotcha = 0
         for dct in self.getfeed(fnm, feed):
-            print(dct)
             if not dct:
                 continue
             dct.update(feed)
