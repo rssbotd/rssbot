@@ -55,6 +55,15 @@ class Config(Cfg):
     save = False
 
 
+class Error(Data):
+
+    "error and it's type"
+
+    def __init__(self):
+        super().__init__()
+        self.type = ""
+
+
 class Feed(Data):
 
     "feed data"
@@ -212,7 +221,7 @@ class Run:
         "initialise module."
         if Config.save:
             cls.path = j(Workdir.logdir("rss"), 'rss.log')
-            Utils.cdir(cls.path)
+            Disk.cdir(cls.path)
             pathlib.Path(cls.path).touch()
             with open(cls.path, "a+", encoding="utf-8") as file:
                 cls.file = file
@@ -281,7 +290,7 @@ class Fetching(Runner):
             errr = ex
         except (SSLError, HTTPError, URLError) as ex:
             errr = ex
-        error = Data()
+        error = Error()
         Methods.update(error, vars(errr))
         error.type = str(type(errr))
         if error.code == 304:

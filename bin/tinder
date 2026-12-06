@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # This file is placed in the Public Domain.
-# pylint: disable=C0413
+# pylint: disable=C0103,C0413
 
 
 "stress test"
@@ -16,128 +16,128 @@ import time
 sys.path.insert(0, os.getcwd())
 
 
-from rssbot.defines import Boot, Commands, Main, MD5, Message, Method, Mods
-from rssbot.defines import Parser, Pool, Screen, Task, Time, Workdir
+from rssbot.defines import Boot, Client, Commands, Dicts, Main, Message, Parser
+from rssbot.defines import Mods, Pool, Threads, Time, Workdir
+from rssbot.utility import e
 
 
 Workdir.wdr = ".test"
 
 
+class CLI(Client):
+
+    "Command Line Interface"
+
+    def __init__(self):
+        Client.__init__(self)
+        self.register("command", Commands.command)
+
+    def raw(self, text):
+        "write to console."
+        if Main.verbose:
+            print(text.encode('utf-8', 'replace').decode("utf-8"))
+            sys.stdout.flush()
+
+
 class Kernel(Boot):
 
-    "at first."
+    "teh kernal"
 
+    messages = []
     nrevents = 0
     starttime = time.time()
 
     @classmethod
-    def banner(cls, force=False):
-        "hello."
-        if not force and not Main.verbose:
-            return
-        timr = time.ctime(time.time()).replace("  ", " ")
-        print(f"{Main.name.upper()} {timr} {Main.level.upper() or 'INFO'} {MD5.core()}")
-        sys.stdout.flush()
+    def boot(cls):
+        "at start."
+        cls.configure()
+        Mods.dir("mods", "mods")
+        Mods.dir("extra", "extra")
+        Commands.table()
+        if e(Workdir.wdr):
+            shutil.rmtree(Workdir.wdr)
+        if Main.threaded:
+            Pool.nrcpu = os.cpu_count() or 1
+        else:
+            Pool.nrcpu = 1
+        Pool.init(Pool.nrcpu, CLI)
 
     @classmethod
-    def boot(cls):
-        "booting the kernel."
-        cls.configure()
-        Mods.dir("mods", Workdir.moddir())
-        Mods.dir("module", Mods.moddir())
-        Mods.dir("examples", "examples")
-        if "local" in Main.opts:
-            Mods.dir("mods", "mods")
-        if "all" in Main.opts:
-            Main.mods = ",".join(Mods.list())
-        if "verbose" in Main.verbose:
-            cls.banner()
-        Commands.table()
-        Mods.table()
-        if Main.scanner:
-            Commands.scanner()
+    def collect(cls):
+        "wait for all messages."
+        for message in cls.messages:
+            message.wait()
+
+    @classmethod
+    def final(cls):
+        "finalizer."
+        if not Main.verbose:
+            return
+        total = Kernel.nrevents
+        endtime = time.time()
+        lap = Time.elapsed(endtime-Kernel.starttime)
+        percall = (endtime-Kernel.starttime)/total
+        print(f"{Dicts.fmt(vars(Main), skip='otxt,txt')}")
+        print(f"nrcpu: {Pool.nrcpu} events: {total}")
+        print(f"total: {lap} nrs: {Kernel.nrevents} call: {percall}")
+        print(threading.enumerate())
+
+    @classmethod
+    def launch(cls):
+        "launch commands."
+        nrs = Main.index or 1
+        thrs = []
+        for _x in range(nrs):
+            thrs.append(Threads.start(cls.payload, pre))
+        for thr in thrs:
+            thr.join()
+        thrs = []
+        for _x in range(nrs):
+            thrs.append(Threads.start(cls.payload, examples))
+        for thr in thrs:
+            thr.join()
+        thrs = []
+        for _x in range(nrs):
+            thrs.append(Threads.start(cls.payload, post))
+        for thr in thrs:
+            thr.join()
+
+    @classmethod
+    def payload(cls, todo):
+        "payload to run."
+        for cmd, example in todo.items():
+            for ex in example:
+                Kernel.nrevents += 1
+                evt = Message()
+                evt.kind = "command"
+                evt.text = f"{cmd} {ex}"
+                Pool.put(evt)
+                cls.messages.append(evt)
 
     @classmethod
     def wrap(cls, func, *args, dofinal=None):
         "restore console."
         import termios
         try:
-            olt = termios.tcgetattr(sys.stdin.fileno())
+            old = termios.tcgetattr(sys.stdin.fileno())
         except termios.error:
-            olt = False
+            old = None
         try:
             cls.wrapped(func, *args)
         except (KeyboardInterrupt, EOFError):
             pass
-        if olt:
-            termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, olt)
+        if old and old[0]:
+            termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, old)
         if dofinal:
-            final()
-
-
-class CLI(Screen):
-
-    "Command Line Interface"
-
-    def __init__(self):
-        Screen.__init__(self)
-        self.register("command", Commands.command)
-
-    def raw(self, text):
-        "write to console."
-        if "v" in Main.opts:
-            print(text.encode('utf-8', 'replace').decode("utf-8"))
-            sys.stdout.flush()
-
-
-def payload(todo):
-    "payload to run."
-    for cmd, example in todo.items():
-        for ex in example:
-            Kernel.nrevents += 1
-            evt = Message()
-            evt.kind = "command"
-            evt.text = f"{cmd} {ex}"
-            Pool.put(evt)
-
-
-def final():
-    "finalizer."
-    if "v" not in Main.opts:
-        return
-    total = Kernel.nrevents
-    endtime = time.time()
-    lap = Time.elapsed(endtime-Kernel.starttime)
-    percall = (endtime-Kernel.starttime)/total
-    print(f"{Method.fmt(Main, skip='otxt,txt')}")
-    print(f"events: {total}")
-    print(f"total: {lap} nrs: {Kernel.nrevents} call: {percall}")
-    print(threading.enumerate())
+            dofinal()
 
 
 def main():
     "main code."
     Parser.parse(Main, " ".join(sys.argv[1:]))
     Kernel.boot()
-    Commands.scanner()
-    if os.path.exists(Workdir.wdr):
-        shutil.rmtree(Workdir.wdr)
-    if "t" in Main.opts:
-        nrcpu = os.cpu_count()
-    else:
-        nrcpu = 1
-    Pool.init(nrcpu, CLI)
-    Kernel.starttime = time.time()
-    nrs = Main.index or 1
-    thrs = []
-    for _x in range(nrs):
-        thrs.append(Task.start(payload, pre))
-    for _x in range(nrs):
-        thrs.append(Task.start(payload, examples))
-    for _x in range(nrs):
-        thrs.append(Task.start(payload, post))
-    for thr in thrs:
-        thr.join()
+    Kernel.launch()
+    Kernel.collect()
     Kernel.shutdown()
 
 
@@ -147,8 +147,8 @@ examples = {
     "dpl": ["", "tittle.link"],
     "eml": ["", "root@localhost"],
     "flt": ["", "0"],
-    "fnd": ["", "log", "todo"],
-    "fie": ["", "log", "todo"],
+    "fnd": ["", "log", "rss", "todo"],
+    "fie": ["", "log", "rss", "todo"],
     "lou": [""],
     "mbx": ["", "~/25-1-2013"],
     "man": ["", "nixt nixtniet@gmail.com Nixt Niet"],
@@ -193,9 +193,9 @@ post = {
     "dbg": [""],
     "dne": ["", "mekker"],
     "exp": [""],
-    "rem": ["", "rem hnrss"]
+    "rem": ["", "hnrss"]
 }
 
 
 if __name__ == "__main__":
-    Kernel.wrap(main, dofinal=final)
+    Kernel.wrap(main, dofinal=Kernel.final)
