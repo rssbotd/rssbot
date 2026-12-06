@@ -38,8 +38,7 @@ packages=[
     'rssbot',
     'rssbot.minimal',
     'rssbot.modules',
-    'rssbot.namings',
-    'rssbot.network'
+    'rssbot.monitor'
 ]
 
 
