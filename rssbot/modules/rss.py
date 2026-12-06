@@ -320,10 +320,11 @@ class Fetching(Runner):
         has = False
         gotcha = 0
         for dct in self.getfeed(fnm, feed):
+            print(dct)
+            if not dct:
+                continue
             dct.update(feed)
             counter += 1
-            if dct is None:
-                continue
             if Dicts.isempty(dct):
                 continue
             if Config.save:
