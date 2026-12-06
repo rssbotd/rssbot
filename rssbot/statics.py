@@ -25,10 +25,37 @@ CORE = {
 }
 
 
-MODULES = {}
+MODULES = {
+    "adm": "8101831b36183abe3fce8b8727c9a805",
+    "cfg": "93e06c6528d2d8f53d726b8e86f6a80e",
+    "fnd": "6960b0d041f1aea229c838a5a39e941e",
+    "irc": "701d5303c0977066c85da8638d5cece8",
+    "rss": "2e17ff1fcab3807aa577807a5739c27a",
+    "thr": "81c2388e770e388ab84c27ff87e78132",
+    "upt": "582b5feccfc18b982e91b9626b5885ac",
+    "ver": "d9b88951562db970960d795f3ca46ca5"
+}
 
 
-NAMES = {}
+NAMES = {
+    "atr": "rss",
+    "cfg": "cfg",
+    "dpl": "rss",
+    "exp": "rss",
+    "fnd": "fnd",
+    "imp": "rss",
+    "nme": "rss",
+    "pwd": "irc",
+    "rem": "rss",
+    "res": "rss",
+    "rss": "rss",
+    "srv": "adm",
+    "syn": "rss",
+    "tbl": "adm",
+    "thr": "thr",
+    "upt": "upt",
+    "ver": "ver"
+}
 
 
 def __dir__():
