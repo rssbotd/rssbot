@@ -108,7 +108,7 @@ class Kernel(Boot, Daemon):
     "init/shutdown"
 
     @classmethod
-    def banner(cls, force=False):
+    def banner(cls, force=True):
         "hello."
         if not force and not Main.verbose:
             return
@@ -117,8 +117,13 @@ class Kernel(Boot, Daemon):
         sys.stdout.flush()
 
     @classmethod
-    def boot(cls):
+    def boot(cls, **kwargs):
         "start the kernel."
+        if kwargs:
+            Methods.update(Main, kwargs)
+        if Main.readline:
+            import readline
+            readline.redisplay()
         if Main.admin:
             Mods.dir("minimal", Mods.moddir("minimal"))
         cls.configure()
@@ -132,6 +137,27 @@ class Kernel(Boot, Daemon):
         if Main.scanner:
             Commands.scanner()
         Commands.add(Cmd.cmd)
+
+    @classmethod
+    def command(cls, text):
+        "run text as a command."
+        cli = CLI()
+        msg = Message()
+        msg.kind = "command"
+        msg.orig = repr(cli)
+        msg.text = text
+        Commands.command(msg)
+        msg.wait()
+        return msg
+
+    @classmethod
+    def create(cls, clz, **kwargs):
+        "create a class"
+        obj = clz()
+        if kwargs:
+            Methods.update(obj, kwargs)
+        obj.start()
+        return obj
 
     @classmethod
     def wrap(cls, func, *args, dofinal=None):
@@ -184,6 +210,9 @@ class CLI(Client):
         print(text.encode('utf-8', 'replace').decode("utf-8"))
         sys.stdout.flush()
 
+    def start(self, **kwargs):
+        "cancel out starting of a cli." 
+
 
 class Console(CLI):
 
@@ -210,47 +239,35 @@ class Scripts:
     @staticmethod
     def background():
         "background script."
-        Kernel.boot()
+        Kernel.boot(all=True)
         Kernel.daemon()
         Kernel.privileges()
         Kernel.pid()
-        Main.mods = ",".join(Mods.list())
-        Kernel.init(Main.mods)
+        Kernel.init()
         Kernel.forever()
 
     @staticmethod
     def console():
         "console script."
-        import readline
-        readline.redisplay()
-        Kernel.boot()
-        Kernel.init(Main.mods, Main.wait)
-        csl = Console()
-        csl.start(name="Console")
+        Kernel.boot(readline=True)
+        Kernel.init()
+        Kernel.create(Console)
         Kernel.forever()
 
     @staticmethod
     def control():
         "cli script."
         Kernel.boot()
-        cli = CLI()
-        msg = Message()
-        msg.kind = "command"
-        msg.orig = repr(cli)
-        msg.text = Main.otxt
-        Commands.command(msg)
-        msg.wait()
+        Kernel.command(Main.otxt)
 
     @staticmethod
     def service():
         "service script."
-        Kernel.boot()
+        Kernel.boot(all=True)
         Kernel.privileges()
         Kernel.pid()
-        if not Main.verbose:
-            Kernel.banner(True)
-        Main.mods = ",".join(Mods.list())
-        Kernel.init(Main.mods)
+        Kernel.banner()
+        Kernel.init()
         Kernel.forever()
 
 
