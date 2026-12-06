@@ -12,7 +12,7 @@ import time
 from argparse import SUPPRESS, ArgumentParser, RawTextHelpFormatter
 
 
-from .defines import Boot, Client, Commands, Main, MD5, Message
+from .defines import Boot, Client, Command, Commands, Main, MD5, Message
 from .defines import Methods, Mods, Workdir
 
 
@@ -57,6 +57,22 @@ class Arguments:
             formatter_class=RawTextHelpFormatter,
             usage="%(prog)s [options] [cmd] [key=val] [key==val] [key-=val] [arguments]"
         )
+
+
+class Cmd:
+
+    "basic commands"
+
+    @staticmethod
+    def cmd(msg):
+        "show commands."
+        check = len(Commands.cmds) > len(Commands.names)
+        msg.reply(",".join(sorted((check and Commands.cmds) or Commands.names)))
+
+    @staticmethod
+    def ver(msg):
+        "show verson."
+        msg.reply(f"{Main.name.upper()} {MD5.coremd5}")
 
 
 class Daemon:
@@ -141,14 +157,8 @@ class Kernel(Boot, Daemon):
     @classmethod
     def command(cls, text):
         "run text as a command."
-        cli = CLI()
-        msg = Message()
-        msg.kind = "command"
-        msg.orig = repr(cli)
-        msg.text = text
-        Commands.command(msg)
-        msg.wait()
-        return msg
+        for txt in Commands.cmd(text):
+            print(txt) 
 
     @classmethod
     def create(cls, clz, **kwargs):
@@ -157,6 +167,7 @@ class Kernel(Boot, Daemon):
         if kwargs:
             Methods.update(obj, kwargs)
         obj.start()
+        print(obj)
         return obj
 
     @classmethod
@@ -177,59 +188,30 @@ class Kernel(Boot, Daemon):
             dofinal()
 
 
-class Cmd:
+class Console(Client):
 
-    "basic commands"
-
-    @staticmethod
-    def cmd(msg):
-        "show commands."
-        check = len(Commands.cmds) > len(Commands.names)
-        msg.reply(",".join(sorted((check and Commands.cmds) or Commands.names)))
-
-    @staticmethod
-    def ver(msg):
-        "show verson."
-        msg.reply(f"{Main.name.upper()} {MD5.coremd5}")
-
-
-class CLI(Client):
-
-    "Command Line Interface"
+    "prompt"
 
     def __init__(self):
-        Client.__init__(self)
+        super().__init__()
         self.register("command", Commands.command)
+        self.silent = True
 
-    def after(self, msg):
-        "wait for msg to finish."
+    def handle(self, msg):
+        super().handle(msg)
         msg.wait()
+
+    def poll(self):
+        "return msg."
+        msg = Command()
+        msg.text = input("> ")
+        self.put(msg)
+        return msg
 
     def raw(self, text):
         "write to console."
         print(text.encode('utf-8', 'replace').decode("utf-8"))
         sys.stdout.flush()
-
-    def start(self, **kwargs):
-        "cancel out starting of a cli." 
-
-
-class Console(CLI):
-
-    "prompt"
-
-    def __init__(self):
-        CLI.__init__(self)
-        self.silent = True
-
-    def poll(self):
-        "return msg."
-        msg = Message()
-        msg.orig = repr(self)
-        msg.text = input("> ")
-        msg.kind = "command"
-        self.put(msg)
-        return msg
 
 
 class Scripts:

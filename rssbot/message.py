@@ -68,7 +68,19 @@ class Message(Data):
         self._ready.wait(timeout or None)
 
 
+class Command(Message):
+
+    "a command"
+    
+    def __init__(self, **kwargs):
+        super().__init__()
+        if kwargs:
+            Methods.update(self, kwargs)
+        self.kind = "command"
+
+
 def __dir__():
     return (
-        'Message',
+        'Command',
+        'Message'
     )
