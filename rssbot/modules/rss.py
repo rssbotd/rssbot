@@ -115,6 +115,13 @@ class Run:
     statefn = ""
     index = 0
 
+    nameskip = (
+        'feeds',
+        'planet',
+        'rss',
+        'www'
+    )
+
     @classmethod
     def callback(cls):
         "monitor log file."
@@ -185,6 +192,15 @@ class Run:
         logger.addHandler(filehandler)
         logger.propagate = False
         logger.setLevel("DEBUG")
+
+    @classmethod
+    def feedname(cls, uri):
+        "determine the feed name." 
+        netloc = str(uri.netloc)
+        for name in cls.nameskip:
+            if netloc.startswith(name):
+                return netloc.split(".", maxsplit=1)[1]
+        return netloc.split(".", maxsplit=1)[0]
 
     @classmethod
     def got(cls, text, feed):
@@ -277,6 +293,7 @@ class Fetching(Runner):
                 return True
         reason = str(err.reason)
         return any(txt in reason for txt in self.skiptxt)
+
 
     def fetch(self, fnm, feed):
         "fetch a feed."
@@ -597,7 +614,7 @@ def imp(msg):
             feed["rss"] = feed["xmlUrl"]
             del feed["xmlUrl"]
             uri = urllib.parse.urlparse(url)
-            feed["name"] = str(max(uri.netloc.split("."), key=len))
+            feed["name"] = Run.feedname(uri)
             feed["insertid"] = insertid
             Disk.write(feed, Disk.ident(Rss))
             nrs += 1

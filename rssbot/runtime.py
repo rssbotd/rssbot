@@ -12,7 +12,7 @@ import time
 from argparse import SUPPRESS, ArgumentParser, RawTextHelpFormatter
 
 
-from .defines import Boot, Client, Command, Commands, Main, MD5, Message
+from .defines import Boot, Client, Command, Commands, Main, MD5
 from .defines import Methods, Mods, Workdir
 
 
@@ -158,7 +158,7 @@ class Kernel(Boot, Daemon):
     def command(cls, text):
         "run text as a command."
         for txt in Commands.cmd(text):
-            print(txt) 
+            print(txt)
 
     @classmethod
     def create(cls, clz, **kwargs):
@@ -198,6 +198,7 @@ class Console(Client):
         self.silent = True
 
     def handle(self, msg):
+        "wait for result."
         super().handle(msg)
         msg.wait()
 

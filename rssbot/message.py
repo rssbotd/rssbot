@@ -4,7 +4,7 @@
 "only the message"
 
 
-from .objects import Data
+from .objects import Data, Methods
 from .utility import Event
 
 
@@ -71,7 +71,7 @@ class Message(Data):
 class Command(Message):
 
     "a command"
-    
+
     def __init__(self, **kwargs):
         super().__init__()
         if kwargs:
