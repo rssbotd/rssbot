@@ -16,8 +16,8 @@ from queue     import Queue
 from threading import Event, RLock
 
 
-from rssbot.defines import Broker, Buffer, Cfg, Commands, Dicts, Disk, Log
-from rssbot.defines import Main, Message, Methods, Mods, Object, Threads
+from ..defines import Broker, Buffer, Cfg, Commands, Dicts, Disk, Log
+from ..defines import Main, Message, Methods, Mods, Object, Threads
 
 
 logger = Log(__name__)

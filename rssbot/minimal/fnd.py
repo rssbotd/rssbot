@@ -7,7 +7,7 @@
 import time
 
 
-from rssbot.defines import Dicts, Locater, Parser, Time, Workdir
+from ..defines import Dicts, Locater, Parser, Time, Workdir
 
 
 def fnd(msg):

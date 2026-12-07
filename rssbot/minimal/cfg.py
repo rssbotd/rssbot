@@ -4,7 +4,7 @@
 "configuration"
 
 
-from rssbot.defines import Dicts, Disk, Main, Methods, Mods, Parser
+from ..defines import Dicts, Disk, Main, Methods, Mods, Parser
 
 
 def cfg(msg):

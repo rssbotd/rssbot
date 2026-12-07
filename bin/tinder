@@ -16,9 +16,10 @@ import time
 sys.path.insert(0, os.getcwd())
 
 
-from rssbot.defines import Boot, Client, Commands, Dicts, Main, Message, Parser
-from rssbot.defines import Mods, Pool, Threads, Time, Workdir
-from rssbot.utility import e
+from rssbot.defines import Boot, Client, Commands, Dicts  #pylint: disable=E0401
+from rssbot.defines import Main, Message, Parser, Mods    #pylint: disable=E0401
+from rssbot.defines import Pool, Threads, Time, Workdir   #pylint: disable=E0401
+from rssbot.utility import e                              #pylint: disable=E0401
 
 
 Workdir.wdr = ".test"

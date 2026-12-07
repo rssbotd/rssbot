@@ -7,7 +7,7 @@
 import time
 
 
-from rssbot.defines import Time
+from ..defines import Time
 
 
 def upt(msg):
