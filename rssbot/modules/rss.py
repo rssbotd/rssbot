@@ -116,6 +116,7 @@ class Run:
     index = 0
 
     nameskip = (
+        'blog',
         'feeds',
         'planet',
         'rss',
@@ -199,7 +200,7 @@ class Run:
         netloc = str(uri.netloc)
         for name in cls.nameskip:
             if netloc.startswith(name):
-                return netloc.split(".", maxsplit=1)[1]
+                return netloc.split(".", maxsplit=2)[1]
         return netloc.split(".", maxsplit=1)[0]
 
     @classmethod
