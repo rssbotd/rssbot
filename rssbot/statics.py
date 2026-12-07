@@ -15,7 +15,7 @@ CORE = {
     "handler": "0ee7651225deb149cb16bbe16ec429ad",
     "message": "9b6bb956dc3180e4a6a126644fcfdf38",
     "objects": "f6ccee3578a0fc4c288f4a45323fc665",
-    "package": "f8a53f21aab034b267c10f6959e93896",
+    "package": "1d117074c8f3c551fba6ee01d0e666c5",
     "parsers": "e0a22bc9e56c75f3330e89b1b742bdf1",
     "persist": "1c9ffd4e8303b81c02fea0bb30096bdd",
     "repeats": "ef7553f20b0c6eeda90c9927792e7e21",
@@ -33,7 +33,7 @@ MODULES = {
     "rss": "8b3902d7e6658f16218a1936345b934d",
     "thr": "cb5408e4477a2ed80e617f1e31e09e9f",
     "upt": "582b5feccfc18b982e91b9626b5885ac",
-    "ver": "d9b88951562db970960d795f3ca46ca5"
+    "ver": "0b1719d1c1e26f0a67fda44b010a2c17"
 }
 
 

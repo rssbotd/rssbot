@@ -22,10 +22,10 @@ from ssl         import SSLError
 from threading   import RLock
 
 
-from ..defines import Cfg, Data, Dicts, Disk, Dump, Fleet, Format, JSON
-from ..defines import JSONL, Locater, Log, Logging, MD5, Main, Methods
-from ..defines import Pool, Repeater, Runner, Utils, Watcher, Workdir
-from ..utility import f, j
+from rssbot.defines import Cfg, Data, Dicts, Disk, Dump, Fleet, Format, JSON
+from rssbot.defines import JSONL, Locater, Log, Logging, MD5, Main, Methods
+from rssbot.defines import Pool, Repeater, Runner, Utils, Watcher, Workdir
+from rssbot.utility import f, j
 
 
 logger = Log(__name__)

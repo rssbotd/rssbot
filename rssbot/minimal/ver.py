@@ -4,7 +4,7 @@
 "show version"
 
 
-from ..defines import MD5, Main
+from rssbot.defines import MD5, Main
 
 
 def ver(msg):

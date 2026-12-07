@@ -7,8 +7,8 @@
 import inspect
 
 
-from ..defines import MD5, Commands, JSON, Main, Mods, Methods, Utils
-from ..utility import d
+from rssbot.defines import MD5, Commands, JSON, Main, Mods, Methods, Utils
+from rssbot.utility import d
 
 
 def srv(msg):

@@ -8,8 +8,8 @@ import threading
 import time
 
 
-from ..defines import Time
-from ..utility import Thread
+from rssbot.defines import Time
+from rssbot.utility import Thread
 
 
 def thr(msg):
