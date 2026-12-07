@@ -27,7 +27,7 @@ class Mods:
     @classmethod
     def configure(cls):
         "configure modules."
-        cls.dir("modules", Workdir.moddir())
+        cls.dir("mods", Workdir.moddir())
         cls.dir(f"{Main.name}.minimal", cls.moddir("minimal"))
         cls.dir(f"{Main.name}.modules", cls.moddir())
         if Main.path:
