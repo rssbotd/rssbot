@@ -43,7 +43,8 @@ class Cache:
         cls.paths[path] = obj
 
     @classmethod
-    def delete(cls, path)
+    def delete(cls, path):
+        "remove path from cached."
         del cls.paths[path]
 
     @classmethod
@@ -229,8 +230,9 @@ class Locater:
             matching
         )]
 
-    @xlassmethod
+    @classmethod
     def remove(cls, path):
+        "remove path from cache."
         Cache.delete(path)
 
     @classmethod
