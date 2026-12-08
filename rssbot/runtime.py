@@ -167,7 +167,6 @@ class Kernel(Boot, Daemon):
         if kwargs:
             Methods.update(obj, kwargs)
         obj.start()
-        print(obj)
         return obj
 
     @classmethod
