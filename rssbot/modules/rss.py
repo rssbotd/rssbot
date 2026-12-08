@@ -228,6 +228,7 @@ class Run:
             return 0
         for fnm, fed in Locater.find("rss"):
             if fed.get("skip", False):
+                Locater.remove(fnm)
                 continue
             Pool.put((fnm, fed, silent))
             nrs += 1
