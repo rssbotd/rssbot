@@ -1,0 +1,16 @@
+# This file is placed in the Public Domain.
+
+
+"precursor"
+
+
+>>> import os, shutil, sys
+>>> sys.path.insert(0, os.getcwd())
+>>> from rssbot.defines import Boot, Client, Commands, Main, Mods, Workdir
+>>> from rssbot.utility import e 
+>>> Workdir.wdr  = ".test"
+>>> if e(".test"): shutil.rmtree(".test")
+>>> Boot.configure()
+>>> Commands.scanner()
+>>> Commands.cmd("rss http://hnrss.org/newest")
+['ok']

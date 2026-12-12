@@ -1,0 +1,12 @@
+# This file is placed in the Public Domain.
+# doctest: +ELLIPSIS
+
+
+"plugins"
+
+
+>>> from rssbot.command import cmd
+
+
+>>> cmd("ver")
+['RSSBOT ...']
