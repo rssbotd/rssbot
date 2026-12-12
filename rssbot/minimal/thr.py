@@ -8,15 +8,14 @@ import threading
 import time
 
 
-from rssbot.defines import Time
-from rssbot.utility import Thread
+from rssbot.defines import Time, Task
 
 
 def thr(msg):
     "list of running tasks."
     result = []
     for thread in sorted(threading.enumerate(), key=lambda x: x.name):
-        if isinstance(thread, Thread):
+        if not isinstance(thread, Task):
             continue
         if str(thread).startswith("<_"):
             continue

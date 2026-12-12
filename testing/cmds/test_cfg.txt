@@ -14,7 +14,7 @@
 
 
 >>> cmd("cfg main")
-['level="warning" name="rssbot"']
+['all=False level="warning" name="rssbot" readline=False']
 
 
 >>> cmd("cfg rss")

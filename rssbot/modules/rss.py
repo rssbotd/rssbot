@@ -69,6 +69,13 @@ class Feed(Data):
     "feed data"
 
 
+class Seen(Dump):
+
+    "displayed result"
+
+    seen = {}
+
+
 class State(Dump):
 
     "rss state"
@@ -89,7 +96,6 @@ class Rss(Data):
         self.insertid = ""
         self.name = ""
         self.rss  = ""
-        self.seen = []
         self.size = 0
         self.skip = False
         self.status = 600
@@ -111,6 +117,8 @@ class Run:
     lock = RLock()
     configfn = ""
     modifiedfn = ""
+    seen = Seen()
+    seenfn= ""
     state = State()
     statefn = ""
     index = 0
@@ -182,6 +190,12 @@ class Run:
         return result[:-2].rstrip()
 
     @classmethod
+    def done(cls):
+        "save seen to disk."
+        cls.seen.dump()
+
+
+    @classmethod
     def enable(cls, path):
         "enabke module logger."
         formatter = Format(Logging.formats, Logging.datefmt)
@@ -206,12 +220,13 @@ class Run:
     @classmethod
     def got(cls, text, feed):
         "verify whether text has already been seen."
+        url = feed.get("rss")
         md5 = MD5.source(text)[:7]
-        if md5 in feed.get("seen", []):
+        if md5 in Seen.seen.get(url, []):
             return True
-        if not feed.get("seen", False):
-            feed["seen"] = []
-        feed.get("seen", []).insert(0, md5)
+        if not Seen.seen.get(url, False):
+            Seen.seen[url] = []
+        Seen.seen[url] = md5
         return False
 
     @classmethod
@@ -249,6 +264,8 @@ class Run:
         cls.state.load()
         Pool.init(2, Fetching)
         if not once:
+            cls.seen.load()
+            Repeater.add(60, cls.done)
             Repeater.add(Config.polltime, cls.run)
             Repeater.add(120, cls.clear)
             Repeater.start()

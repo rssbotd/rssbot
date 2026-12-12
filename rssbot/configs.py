@@ -24,11 +24,13 @@ class Main(metaclass=Config):
 
     "main config"
 
+    all = False
     level = ""
     mods = ""
     name = Methods.pkgname(Config)
     otxt = ""
     path = ""
+    readline = False
 
 
 class Cfg(metaclass=Config):

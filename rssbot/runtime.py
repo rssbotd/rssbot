@@ -135,8 +135,6 @@ class Kernel(Boot, Daemon):
     @classmethod
     def boot(cls, **kwargs):
         "start the kernel."
-        if kwargs:
-            Methods.update(Main, kwargs)
         if Main.readline:
             import readline
             readline.redisplay()
@@ -221,7 +219,8 @@ class Scripts:
     @staticmethod
     def background():
         "background script."
-        Kernel.boot(all=True)
+        Main.all = True
+        Kernel.boot()
         Kernel.daemon()
         Kernel.privileges()
         Kernel.pid()
@@ -231,7 +230,8 @@ class Scripts:
     @staticmethod
     def console():
         "console script."
-        Kernel.boot(readline=True)
+        Main.readline = True
+        Kernel.boot()
         Kernel.init()
         Kernel.create(Console)
         Kernel.forever()
@@ -245,7 +245,8 @@ class Scripts:
     @staticmethod
     def service():
         "service script."
-        Kernel.boot(all=True)
+        Main.all = True
+        Kernel.boot()
         Kernel.privileges()
         Kernel.pid()
         Kernel.banner()

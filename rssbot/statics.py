@@ -8,7 +8,7 @@ CORE = {
     "booting": "010d3fcf5c671dcb10df5cc14f4e9625",
     "brokers": "ef820d77aaf883160c4da671312488c6",
     "command": "15db832bb198b5e780ab36ab313f2a21",
-    "configs": "cd319642c4cc5771a3645c75c3240181",
+    "configs": "85c108bee1a690a0d38719357584b072",
     "defines": "76579b90ca82f4f5bd9a9c6f55c09491",
     "display": "f004cbeea76e35189c8bf96cad125da4",
     "encoder": "51af17efa43d131b6726426c32c7e124",
@@ -19,7 +19,7 @@ CORE = {
     "parsers": "e0a22bc9e56c75f3330e89b1b742bdf1",
     "persist": "146b5383ebd5dc20d12c29dfa06e8e86",
     "repeats": "ef7553f20b0c6eeda90c9927792e7e21",
-    "runtime": "43fe690f53143b939ecbd46e1d7b43e0",
+    "runtime": "6fcf12b73ed08ea5f679f2022c6c57bb",
     "threads": "654ba8125c29884cc79c9cec2edaa0a8",
     "utility": "38bd4d6fbd6360dbd58a2827a617f770"
 }
@@ -30,8 +30,8 @@ MODULES = {
     "cfg": "93e06c6528d2d8f53d726b8e86f6a80e",
     "fnd": "6960b0d041f1aea229c838a5a39e941e",
     "irc": "36fa41ac355ac114043106ea628589f8",
-    "rss": "8c54acaafdcab88d643251dbe40c38ce",
-    "thr": "cb5408e4477a2ed80e617f1e31e09e9f",
+    "rss": "f9d47e55115a6d5d33b64f0654777b33",
+    "thr": "02450b1c8531dbe2d974c986f8e84ba2",
     "upt": "582b5feccfc18b982e91b9626b5885ac",
     "ver": "0b1719d1c1e26f0a67fda44b010a2c17"
 }
