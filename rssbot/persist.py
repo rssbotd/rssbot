@@ -12,7 +12,7 @@ import types
 
 from .configs import Main
 from .encoder import JSON
-from .objects import Dicts, Methods
+from .objects import Data, Dicts, Methods
 from .utility import Log, Path, RLock, Utils, datetime, a, e, j, x
 
 
@@ -111,7 +111,7 @@ class Disk:
             return path
 
 
-class Dump:
+class Dump(Data):
 
     "state of wisdom"
 

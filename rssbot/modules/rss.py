@@ -73,7 +73,23 @@ class Seen(Dump):
 
     "displayed result"
 
-    seen = {}
+    def __init__(self):
+        Dump.__init__(self)
+        self.seen = {}
+
+    def add(self, url, md5):
+        if not url in self.seen:
+            self.seen[url] = []
+        self.seen[url].insert(0, md5)
+
+    def get(self, url):
+        return self.seen.get(url, [])
+
+    def has(self, url, md5):
+        return md5 in self.seen[url]
+
+    def trim(self, url, counter):
+        self.seen[url] = self.seen[url][:counter]
 
 
 class State(Dump):
@@ -115,12 +131,8 @@ class Run:
     path = ""
     file = None
     lock = RLock()
-    configfn = ""
-    modifiedfn = ""
     seen = Seen()
-    seenfn= ""
     state = State()
-    statefn = ""
     index = 0
 
     nameskip = (
@@ -194,7 +206,6 @@ class Run:
         "save seen to disk."
         cls.seen.dump()
 
-
     @classmethod
     def enable(cls, path):
         "enabke module logger."
@@ -222,11 +233,10 @@ class Run:
         "verify whether text has already been seen."
         url = feed.get("rss")
         md5 = MD5.source(text)[:7]
-        if md5 in Seen.seen.get(url, []):
+        if md5 in cls.seen.get(url):
             return True
-        if not Seen.seen.get(url, False):
-            Seen.seen[url] = []
-        Seen.seen[url] = md5
+        if not cls.seen.has(url, md5):
+            cls.seen.add(url, md5)
         return False
 
     @classmethod
@@ -237,10 +247,10 @@ class Run:
     @classmethod
     def run(cls, silent=False):
         "do a fetch run of all feeds."
-        nrs = 0
         if Pool.busy():
             logger.debug("next!")
             return 0
+        nrs = 0
         for fnm, fed in Locater.find("rss"):
             if fed.get("skip", False):
                 Locater.remove(fnm)
@@ -265,7 +275,6 @@ class Run:
         Pool.init(2, Fetching)
         if not once:
             cls.seen.load()
-            Repeater.add(60, cls.done)
             Repeater.add(Config.polltime, cls.run)
             Repeater.add(120, cls.clear)
             Repeater.start()
@@ -313,7 +322,6 @@ class Fetching(Runner):
         reason = str(err.reason)
         return any(txt in reason for txt in self.skiptxt)
 
-
     def fetch(self, fnm, feed):
         "fetch a feed."
         url = feed.get("rss", None)
@@ -351,9 +359,9 @@ class Fetching(Runner):
 
     def run(self, *args, **kwargs): # pylint: disable=unused-argument
         "poll all feeds."
-        counter = 0
         fnm, feed, silent = args
         has = False
+        counter = 0
         gotcha = 0
         for dct in self.getfeed(fnm, feed):
             if not dct:
@@ -372,9 +380,10 @@ class Fetching(Runner):
                     has = True
             del dct
         if has:
-            logger.debug("fetched %s (%s)", feed.get("rss", "none"), gotcha)
-            feed["seen"] = feed["seen"][:counter]
-            Disk.write(feed, fnm)
+            url = feed.get('rss', None)
+            logger.debug("fetched %s (%s)", url, gotcha)
+            Run.seen.trim(url, counter)
+            Run.seen.dump()
         if counter:
             gc.collect(0)
         return counter
