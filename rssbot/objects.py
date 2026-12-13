@@ -77,7 +77,7 @@ class Dicts:
             skip = []
         txt = ""
         for key in args:
-            if key.startswith("__"):
+            if key.startswith("_"):
                 continue
             if key in skip:
                 continue
@@ -177,6 +177,17 @@ class Dicts:
             pass
         dct[key] = val
 
+    @classmethod
+    def uppers(cls, dct):
+        "return key in value."
+        result = ""
+        for key, value in dct.items():
+            if key.startswith("_"):
+                continue
+            if isinstance(value, bool) and value:
+                result += " "+ key.upper()
+        return result.strip()
+
 
 class Methods:
 
@@ -263,6 +274,11 @@ class Methods:
         "update object with a dict."
         for key, value in data.items():
             setattr(obj, key, value)
+
+    @classmethod
+    def uppers(cls, obj):
+        "return keys if value."
+        return Dicts.uppers(vars(obj))
 
     @classmethod
     def where(cls, obj):
