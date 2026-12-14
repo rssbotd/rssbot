@@ -22,7 +22,7 @@ from ssl         import SSLError
 from threading   import RLock
 
 
-from rssbot.defines import Cfg, Data, Dicts, Disk, Dump, Fleet, Format, JSON
+from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON
 from rssbot.defines import JSONL, Locater, Log, Logging, MD5, Main, Methods
 from rssbot.defines import Pool, Repeater, Runner, Utils, Watcher, Workdir
 from rssbot.utility import f, j
@@ -51,8 +51,35 @@ class Config(Cfg):
 
     "configuration"
 
-    polltime = 300
+    polltime = 60
     save = False
+
+
+class Dump(Data):
+
+    "state of wisdom"
+
+    def __init__(self):
+        super().__init__()
+        self.fnm = ""
+        self._lock = RLock()
+
+    def dump(self):
+        "dump state to disk."
+        with self._lock:
+            if not self.fnm:
+                self.fnm, _x = Locater.first(Methods.fqn(self))
+            if not self.fnm:
+                self.fnm = Disk.ident(self)
+            Disk.write(vars(self), self.fnm)
+
+    def load(self):
+        "load from disk."
+        with self._lock:
+            _path, dct = Locater.first(Methods.fqn(self))
+            if dct:
+                Methods.update(self, dct)
+
 
 
 class Error(Data):
@@ -250,7 +277,7 @@ class Run:
         Pool.init(2, Fetching)
         if not once:
             Repeater.add(Config.polltime, cls.run)
-            Repeater.add(120, cls.clear)
+            Repeater.add(3600, cls.clear)
             Repeater.start()
 
     @classmethod

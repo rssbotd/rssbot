@@ -45,7 +45,8 @@ class Cache:
     @classmethod
     def delete(cls, path):
         "remove path from cached."
-        del cls.paths[path]
+        if cls.paths.get(path, False):
+            del cls.paths[path]
 
     @classmethod
     def get(cls, path):
@@ -65,6 +66,7 @@ class Disk:
 
     "read/write disk"
 
+    cached = False
     lock = RLock()
 
     @classmethod
@@ -107,34 +109,9 @@ class Disk:
             cls.cdir(pth)
             with open(pth, "w", encoding="utf-8") as fpt:
                 JSON.dump(dct, fpt, indent=4)
-            Cache.sync(path, dct)
+            if cls.cached:
+                Cache.sync(path, dct)
             return path
-
-
-class Dump(Data):
-
-    "state of wisdom"
-
-    def __init__(self):
-        super().__init__()
-        self.fnm = ""
-        self._lock = RLock()
-
-    def dump(self):
-        "dump state to disk."
-        with self._lock:
-            if not self.fnm:
-                self.fnm, _x = Locater.first(Methods.fqn(self))
-            if not self.fnm:
-                self.fnm = Disk.ident(self)
-            Disk.write(vars(self), self.fnm)
-
-    def load(self):
-        "load from disk."
-        with self._lock:
-            _path, dct = Locater.first(Methods.fqn(self))
-            if dct:
-                Methods.update(self, dct)
 
 
 class Locater:
@@ -162,10 +139,13 @@ class Locater:
         if selector is None:
             selector = {}
         for pth in cls.fns(Workdir.long(kind)):
-            dct = Cache.get(pth)
-            if not dct:
+            if Disk.cached:
+                dct = Cache.get(pth)
+                if not dct:
+                    dct = Disk.read(pth)
+                    Cache.add(pth, dct)
+            else:
                 dct = Disk.read(pth)
-                Cache.add(pth, dct)
             if not removed and Dicts.deleted(dct):
                 continue
             if selector and not Dicts.search(dct, selector, matching):
@@ -322,7 +302,6 @@ class Workdir:
 def __dir__():
     return (
         'Disk',
-        'Dump',
         'Locater',
         'Workdir'
     )

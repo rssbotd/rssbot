@@ -15,7 +15,7 @@ from .message import Command, Message
 from .objects import Data, Dicts, Methods, Object
 from .package import Mods
 from .parsers import Parser
-from .persist import Disk, Dump, Locater, Workdir
+from .persist import Disk, Locater, Workdir
 from .repeats import Repeater, Watcher
 from .threads import Errors, Task, Threads
 from .utility import MD5, Format, Log, Logging, Time, Utils
@@ -38,7 +38,6 @@ __all__ = (
     'Dicts',
     'Disk',
     'Display',
-    'Dump',
     'Errors',
     'Fleet',
     'Format',
