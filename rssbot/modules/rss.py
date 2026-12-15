@@ -51,7 +51,7 @@ class Config(Cfg):
 
     "configuration"
 
-    polltime = 60
+    polltime = 300
     save = False
 
 
@@ -79,7 +79,6 @@ class Dump(Data):
             _path, dct = Locater.first(Methods.fqn(self))
             if dct:
                 Methods.update(self, dct)
-
 
 
 class Error(Data):
@@ -136,10 +135,7 @@ class Run:
     path = ""
     file = None
     lock = RLock()
-    configfn = ""
-    modifiedfn = ""
     state = State()
-    statefn = ""
     index = 0
 
     nameskip = (
@@ -167,7 +163,6 @@ class Run:
                 if not Run.got(txt, feed):
                     Fleet.announce(txt)
             cls.state.index = cls.file.tell()
-        gc.collect(0)
 
     @classmethod
     def clear(cls):
@@ -203,8 +198,8 @@ class Run:
             data = dct.get(key, None)
             if not data:
                 continue
-            stripped = Fetcher.striphtml(data.replace("\n", " ").rstrip())
-            result += Fetcher.unescape(stripped)
+            stripped = Fetching.striphtml(data.replace("\n", " ").rstrip())
+            result += Fetching.unescape(stripped)
             result += " - "
         return result[:-2].rstrip()
 
@@ -274,10 +269,11 @@ class Run:
             Watcher.add(cls.path, cls.callback)
             Watcher.start(name="Watcher")
         cls.state.load()
-        Pool.init(2, Fetching)
+        Pool.init(4, Fetcher)
         if not once:
             Repeater.add(Config.polltime, cls.run)
             Repeater.add(3600, cls.clear)
+            Repeater.add(60, gc.collect, 2)
             Repeater.start()
 
     @classmethod
@@ -293,7 +289,7 @@ class Run:
             cls.state.dump()
 
 
-class Fetching(Runner):
+class Fetcher(Runner):
 
     "teh fetcher"
 
@@ -329,32 +325,29 @@ class Fetching(Runner):
         url = feed.get("rss", None)
         if not url:
             return
+        error = Error()
         errr = None
+        result = None
         try:
-            return Fetcher.geturl(url)
+            result = Fetching.geturl(url)
+            error.status = 200
         except (ConnectionResetError, RemoteDisconnected, TimeoutError) as ex:
             errr = ex
         except (SSLError, HTTPError, URLError) as ex:
             errr = ex
-        error = Error()
-        Methods.update(error, vars(errr))
-        error.type = str(type(errr))
-        if error.code == 304:
-            logger.debug("%s %s", feed["rss"], error.code)
-            return
-        feed["status"] = error.code or error.errno or error.status
-        feed["error"] = str(error.msg or error.reason or "none")
-        if self.doskip(error):
-            feed["skip"] = True
-            Disk.write(feed, fnm)
-        logger.debug("%s %s %s", feed["rss"], feed["status"], feed["error"])
+        if errr:
+            Methods.update(error, vars(errr))
+            error.type = str(type(errr))
+            feed["status"] = error.code or error.errno or error.status
+            feed["error"] = str(error.msg or error.reason or "none")
+            if self.doskip(error):
+                feed["skip"] = True
+                Disk.write(feed, fnm)
+        return result
 
     def getfeed(self, fnm, feed):
         "fetch a feed."
-        data = self.fetch(fnm, feed)
-        if not data:
-            return []
-        return RSS.parse(data,
+        return RSS.parse(self.fetch(fnm, feed) or "",
                          (feed.get("rss", "").endswith("atom") and "entry") or "item",
                          feed.get("display_list", "title,link")
                         ) or []
@@ -380,17 +373,21 @@ class Fetching(Runner):
                     Fleet.announce(txt)
                     gotcha += 1
                     has = True
+                del txt
             del dct
+        logger.debug(
+            "%s %s %s",
+            feed.get("rss", ""),
+            feed.get("status", ""),
+            feed.get("error", "")
+        )
         if has:
-            logger.debug("fetched %s (%s)", feed.get("rss", "none"), gotcha)
-            feed["_seen"] = feed["_seen"][:counter]
+            feed["_seen"] = feed["_seen"][:counter-1]
             Disk.write(feed, fnm)
-        if counter:
-            gc.collect(0)
         return counter
 
 
-class Fetcher:
+class Fetching:
 
     "fetch urls"
 
@@ -415,7 +412,7 @@ class Fetcher:
         since = cls.modified.get(url, "")
         if since:
             req.add_header('If-Modified-Since', since)
-        with urlopen(req, timeout=20) as response:  # nosec
+        with urlopen(req, timeout=10) as response:  # nosec
             modi = response.headers.get('Last-Modified', "")
             if modi:
                 cls.modified[req.get_full_url()] = modi
@@ -466,7 +463,7 @@ class OPML:
             index2 = line.find("/>", index1)
         if index2 == -1:
             return lne
-        return Fetcher.cdata(line[index1:index2])
+        return Fetching.cdata(line[index1:index2])
 
     @classmethod
     def getattrs(cls, line, token):
@@ -517,7 +514,7 @@ class RSS:
         index2 = line.find(f"</{item}>", index1)
         if index2 == -1:
             return lne
-        return Fetcher.cdata(line[index1:index2]).strip()
+        return Fetching.cdata(line[index1:index2]).strip()
 
     @classmethod
     def getitems(cls, text, token, nrs=0):
@@ -549,8 +546,8 @@ class RSS:
             for itm in Utils.spl(items):
                 val = cls.getitem(line, itm)
                 if val:
-                    escaped = Fetcher.unescape(val.strip())
-                    feed[itm] = Fetcher.striphtml(escaped).replace("\n", "")
+                    escaped = Fetching.unescape(val.strip())
+                    feed[itm] = Fetching.striphtml(escaped).replace("\n", "")
             yield feed
 
 
@@ -563,7 +560,7 @@ def atr(msg):
         url = feed.get("rss", None)
         if not url:
             continue
-        data = Fetcher.geturl(url)
+        data = Fetching.geturl(url)
         if not data:
             continue
         result = list(RSS.getitems(

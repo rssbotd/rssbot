@@ -12,7 +12,7 @@ import types
 
 from .configs import Main
 from .encoder import JSON
-from .objects import Data, Dicts, Methods
+from .objects import Dicts, Methods
 from .utility import Log, Path, RLock, Utils, datetime, a, e, j, x
 
 
@@ -66,7 +66,7 @@ class Disk:
 
     "read/write disk"
 
-    cached = False
+    fetch = []
     lock = RLock()
 
     @classmethod
@@ -109,8 +109,7 @@ class Disk:
             cls.cdir(pth)
             with open(pth, "w", encoding="utf-8") as fpt:
                 JSON.dump(dct, fpt, indent=4)
-            if cls.cached:
-                Cache.sync(path, dct)
+            Cache.sync(path, dct)
             return path
 
 
@@ -119,6 +118,7 @@ class Locater:
     "find objects"
 
     lock = RLock()
+    times = {}
 
     @classmethod
     def attrs(cls, kind):
@@ -139,13 +139,14 @@ class Locater:
         if selector is None:
             selector = {}
         for pth in cls.fns(Workdir.long(kind)):
-            if Disk.cached:
+            path = j(Workdir.wdr, "store", pth)
+            mtime = os.stat(path).st_mtime
+            dct = {}
+            if mtime <= cls.times.get(pth, 0):
                 dct = Cache.get(pth)
-                if not dct:
-                    dct = Disk.read(pth)
-                    Cache.add(pth, dct)
-            else:
+            if not dct:
                 dct = Disk.read(pth)
+                Cache.add(pth, dct)
             if not removed and Dicts.deleted(dct):
                 continue
             if selector and not Dicts.search(dct, selector, matching):

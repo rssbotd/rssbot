@@ -131,7 +131,7 @@ class Pool:
     @classmethod
     def busy(cls):
         "see if pool is busy."
-        return any(runner.queue.qsize() for runner in cls.runners)
+        return not any(runner.queue.qsize() == 0 for runner in cls.runners)
 
     @classmethod
     def init(cls, nrs, clz):
