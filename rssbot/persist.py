@@ -68,6 +68,7 @@ class Disk:
 
     fetch = []
     lock = RLock()
+    times = {}
 
     @classmethod
     def cdir(cls, path):
@@ -88,15 +89,25 @@ class Disk:
     def read(cls, path, base="store"):
         "read object from path."
         with cls.lock:
+            dct = {}
             pth = j(Workdir.wdr, base, path)
-            logger.debug("read %s/%s", base, path)
             if not e(pth):
-                return {}
-            with open(pth, "r", encoding="utf-8") as fpt:
-                try:
-                    return JSON.load(fpt)
-                except json.JSONDecodeError as ex:
-                    raise DecodeError(Utils.strip(pth)) from ex
+                return dct
+            mtime = os.stat(pth).st_mtime
+            if mtime <= cls.times.get(path, 0):
+                dct = Cache.get(path)
+            if not dct:
+                logger.debug("reads %s/%s", base, path)
+                cls.times[path] = mtime
+                with open(pth, "r", encoding="utf-8") as fpt:
+                    try:
+                        dct = JSON.load(fpt)
+                        Cache.sync(path, dct)
+                    except json.JSONDecodeError as ex:
+                        raise DecodeError(Utils.strip(pth)) from ex
+            else:
+                logger.debug(f"cache %s/%s", base, path)
+            return dct
 
     @classmethod
     def write(cls, dct,  path, base="store"):
@@ -139,14 +150,9 @@ class Locater:
         if selector is None:
             selector = {}
         for pth in cls.fns(Workdir.long(kind)):
-            path = j(Workdir.wdr, "store", pth)
-            mtime = os.stat(path).st_mtime
-            dct = {}
-            if mtime <= cls.times.get(pth, 0):
-                dct = Cache.get(pth)
-            if not dct:
-                dct = Disk.read(pth)
-                Cache.add(pth, dct)
+            dct = Disk.read(pth)
+            if dct is None:
+                raise Exception(pth)
             if not removed and Dicts.deleted(dct):
                 continue
             if selector and not Dicts.search(dct, selector, matching):

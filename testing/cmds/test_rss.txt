@@ -26,5 +26,5 @@
 ['ok']
 
 
->> cmd("dpl hnrss")
+>>> cmd("dpl hnrss")
 ['title,link']

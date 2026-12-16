@@ -5,8 +5,10 @@
 
 
 import gc
+import glob
 import html
 import logging.handlers
+import os
 import pathlib
 import re
 import urllib.parse
@@ -25,7 +27,7 @@ from threading   import RLock
 from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON
 from rssbot.defines import JSONL, Locater, Log, Logging, MD5, Main, Methods
 from rssbot.defines import Pool, Repeater, Runner, Utils, Watcher, Workdir
-from rssbot.utility import f, j
+from rssbot.utility import e, f, j
 
 
 logger = Log(__name__)
@@ -51,7 +53,7 @@ class Config(Cfg):
 
     "configuration"
 
-    polltime = 300
+    polltime = 60
     save = False
 
 
@@ -324,7 +326,7 @@ class Fetcher(Runner):
     def fetch(self, fnm, feed):
         "fetch a feed."
         url = feed.get("rss", None)
-        if not url:
+        if not url or not url.startswith("http"):
             return
         error = Error()
         errr = None
@@ -499,6 +501,25 @@ class OPML:
                 obj[itm] = cls.getvalue(attrz, itm)
             yield obj
 
+    @classmethod
+    def parsefile(cls, fnm, insertid):
+        with open(fnm, "r", encoding="utf-8") as file:
+            txt = file.read()
+        nrs = 0
+        for feed in cls.parse(txt, "outline", "name,xmlUrl"):
+            url = feed.get("xmlUrl", None)
+            has = list(Locater.find("rss", {'rss': url}, matching=True))
+            if has:
+                continue
+            nrs += 1
+            feed["rss"] = feed["xmlUrl"]
+            del feed["xmlUrl"]
+            uri = urllib.parse.urlparse(url)
+            feed["name"] = Run.feedname(uri)
+            feed["insertid"] = insertid
+            Disk.write(feed, Disk.ident(Rss))
+        return nrs
+
 
 class RSS:
 
@@ -550,6 +571,7 @@ class RSS:
                     escaped = Fetching.unescape(val.strip())
                     feed[itm] = Fetching.striphtml(escaped).replace("\n", "")
             yield feed
+
 
 
 def atr(msg):
@@ -612,41 +634,20 @@ def exp(msg):
 
 def imp(msg):
     "import opml."
-    if not msg.args:
-        msg.iface("<filename>")
-        return
-    fnm = msg.args[0]
-    if not f(fnm):
-        msg.reply(f"no {fnm} file found.")
-        return
+    if not msg.args or not e(msg.args[0]):
+        msg.iface("<directory>")
+        return    
+    path = msg.args[0]
+    nrs = 0
+    nrskip = 0
     with Locks.importlock:
-        with open(fnm, "r", encoding="utf-8") as file:
-            txt = file.read()
-        prs = OPML()
-        nrs = 0
-        nrskip = 0
-        insertid = Utils.shortid()
-        skipped = []
-        for feed in prs.parse(txt, "outline", "name,xmlUrl"):
-            url = feed.get("xmlUrl", None)
-            if url in skipped:
+        shortid = Utils.shortid()
+        for fnm in os.listdir(msg.args[0]):
+            if not fnm.endswith("opml"):
                 continue
-            if not url.startswith("http"):
-                continue
-            has = list(Locater.find("rss", {'rss': url}, matching=True))
-            if has:
-                skipped.append(url)
-                nrskip += 1
-                continue
-            feed["rss"] = feed["xmlUrl"]
-            del feed["xmlUrl"]
-            uri = urllib.parse.urlparse(url)
-            feed["name"] = Run.feedname(uri)
-            feed["insertid"] = insertid
-            Disk.write(feed, Disk.ident(Rss))
-            nrs += 1
-    if nrskip:
-        msg.reply(f"skipped {nrskip} urls.")
+            pth = j(path, fnm)
+            logging.debug(f"importing {pth}")
+            nrs += OPML.parsefile(pth, shortid)
     if nrs:
         msg.reply(f"added {nrs} urls.")
 

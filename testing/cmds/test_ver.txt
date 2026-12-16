@@ -5,7 +5,8 @@
 "plugins"
 
 
->>> from rssbot.command import cmd
+>>> from rssbot.command import Commands
+>>> cmd = Commands.cmd
 
 
 >>> cmd("ver")
