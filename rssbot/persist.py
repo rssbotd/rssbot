@@ -106,7 +106,7 @@ class Disk:
                     except json.JSONDecodeError as ex:
                         raise DecodeError(Utils.strip(pth)) from ex
             else:
-                logger.debug(f"cache %s/%s", base, path)
+                logger.debug("cache %s/%s", base, path)
             return dct
 
     @classmethod
@@ -151,8 +151,6 @@ class Locater:
             selector = {}
         for pth in cls.fns(Workdir.long(kind)):
             dct = Disk.read(pth)
-            if dct is None:
-                raise Exception(pth)
             if not removed and Dicts.deleted(dct):
                 continue
             if selector and not Dicts.search(dct, selector, matching):

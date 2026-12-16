@@ -160,7 +160,7 @@ class Kernel(Boot, Daemon):
 
     @classmethod
     def create(cls, clz, **kwargs):
-        "create a class"
+        "create a class and call start."
         obj = clz()
         if kwargs:
             Methods.update(obj, kwargs)
@@ -219,6 +219,7 @@ class Scripts:
     @staticmethod
     def background():
         "background script."
+        Arguments.getargs()
         Main.all = True
         Kernel.boot()
         Kernel.daemon()
@@ -230,6 +231,7 @@ class Scripts:
     @staticmethod
     def console():
         "console script."
+        Arguments.getargs()
         Main.readline = True
         Kernel.boot()
         Kernel.init()
@@ -239,12 +241,14 @@ class Scripts:
     @staticmethod
     def control():
         "cli script."
+        Arguments.getargs()
         Kernel.boot()
         Kernel.command(Main.otxt)
 
     @staticmethod
     def service():
         "service script."
+        Arguments.getargs()
         Main.all = True
         Kernel.boot()
         Kernel.privileges()
@@ -254,17 +258,21 @@ class Scripts:
         Kernel.forever()
 
 
-def main():
+def dispatch():
     "dispatch to runtime."
-    Arguments.getargs()
     if Main.console:
-        Kernel.wrap(Scripts.console)
+        Scripts.console()
     elif Main.service:
-        Kernel.wrap(Scripts.service)
+        Scripts.service()
     elif Main.daemon:
-        Kernel.wrap(Scripts.background)
+        Scripts.background()
     else:
-        Kernel.wrap(Scripts.control)
+        Scripts.control()
+
+
+def main():
+    "run hook."
+    Kernel.wrap(dispatch)
 
 
 # if __name__ == "__main__":

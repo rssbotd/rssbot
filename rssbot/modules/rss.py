@@ -5,7 +5,6 @@
 
 
 import gc
-import glob
 import html
 import logging.handlers
 import os
@@ -27,7 +26,7 @@ from threading   import RLock
 from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON
 from rssbot.defines import JSONL, Locater, Log, Logging, MD5, Main, Methods
 from rssbot.defines import Pool, Repeater, Runner, Utils, Watcher, Workdir
-from rssbot.utility import e, f, j
+from rssbot.utility import e, j
 
 
 logger = Log(__name__)
@@ -503,6 +502,7 @@ class OPML:
 
     @classmethod
     def parsefile(cls, fnm, insertid):
+        "parse an opml file."
         with open(fnm, "r", encoding="utf-8") as file:
             txt = file.read()
         nrs = 0
@@ -636,17 +636,16 @@ def imp(msg):
     "import opml."
     if not msg.args or not e(msg.args[0]):
         msg.iface("<directory>")
-        return    
+        return
     path = msg.args[0]
     nrs = 0
-    nrskip = 0
     with Locks.importlock:
         shortid = Utils.shortid()
         for fnm in os.listdir(msg.args[0]):
             if not fnm.endswith("opml"):
                 continue
             pth = j(path, fnm)
-            logging.debug(f"importing {pth}")
+            logger.debug("importing %s", pth)
             nrs += OPML.parsefile(pth, shortid)
     if nrs:
         msg.reply(f"added {nrs} urls.")

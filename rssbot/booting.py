@@ -24,7 +24,7 @@ logger = Log(__name__)
 
 class Boot:
 
-    "at startup"
+    "at the start"
 
     running = Event()
     stopped = Event()
