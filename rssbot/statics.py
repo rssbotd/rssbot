@@ -30,7 +30,7 @@ MODULES = {
     "cfg": "93e06c6528d2d8f53d726b8e86f6a80e",
     "fnd": "6960b0d041f1aea229c838a5a39e941e",
     "irc": "36fa41ac355ac114043106ea628589f8",
-    "rss": "dd7326ada48a4082e608be4690675157",
+    "rss": "d4d393bae48e45c40a815d5264d143db",
     "thr": "05272d764f8b6780fd2e1cf6d8b66dae",
     "upt": "582b5feccfc18b982e91b9626b5885ac",
     "ver": "0b1719d1c1e26f0a67fda44b010a2c17"
