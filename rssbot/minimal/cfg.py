@@ -4,8 +4,8 @@
 "configuration"
 
 
-from rssbot.defines import Dicts, Disk, Main, Methods, Mods, Parser, Workdir
-from rssbot.utility import e
+from rssbot.defines import Dicts, Disk, Main, Methods, Mods, Parser
+from rssbot.defines import Paths, Workdir
 
 
 def cfg(msg):
@@ -31,7 +31,7 @@ def cfg(msg):
     else:
         config = Main
     if not msg.sets:
-        if e(path):
+        if Paths.e(path):
             Methods.update(config, Disk.read(path))
         msg.reply(
             Dicts.fmt(
@@ -41,7 +41,7 @@ def cfg(msg):
             )
         )
         return
-    if e(path):
+    if Paths.e(path):
         dct = Disk.read(path)
     else:
         dct = {}

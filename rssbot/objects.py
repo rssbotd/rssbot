@@ -8,7 +8,7 @@ import inspect
 import types
 
 
-from .utility import d
+from .utility import Paths
 
 
 class Object:
@@ -283,7 +283,7 @@ class Methods:
     @classmethod
     def where(cls, obj):
         "path where object is defined."
-        return d(inspect.getfile(obj))
+        return Paths.d(inspect.getfile(obj))
 
 
 def __dir__():

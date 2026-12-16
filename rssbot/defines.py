@@ -18,7 +18,7 @@ from .parsers import Parser
 from .persist import Disk, Locater, Workdir
 from .repeats import Repeater, Watcher
 from .threads import Errors, Task, Threads
-from .utility import MD5, Format, Log, Logging, Time, Utils
+from .utility import MD5, Format, Log, Logging, Paths, Time, Utils
 
 
 __all__ = (
@@ -52,6 +52,7 @@ __all__ = (
     'Object',
     'Output',
     'Parser',
+    'Paths',
     'Pool',
     'Repeater',
     'Runner',

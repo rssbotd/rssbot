@@ -13,7 +13,7 @@ import types
 from .configs import Main
 from .encoder import JSON
 from .objects import Dicts, Methods
-from .utility import Log, Path, RLock, Utils, datetime, a, e, j, x
+from .utility import Log, Path, Paths, RLock, Utils, datetime
 
 
 logger = Log(__name__)
@@ -73,17 +73,17 @@ class Disk:
     @classmethod
     def cdir(cls, path):
         "create directory."
-        if e(path):
+        if Paths.e(path):
             return
         with cls.lock:
             pth = Path(path)
-            if not e(pth.parent):
+            if not Paths.e(pth.parent):
                 pth.parent.mkdir(parents=True, exist_ok=True)
 
     @classmethod
     def ident(cls, clz):
         "return ident string for object."
-        return j(Methods.fqn(clz), *str(datetime.now(tz=None)).split())
+        return Paths.j(Methods.fqn(clz), *str(datetime.now(tz=None)).split())
 
     @classmethod
     def mtime(cls, path):
@@ -171,9 +171,9 @@ class Locater:
             for dname in dirs:
                 if dname.count("-") != 2:
                     continue
-                ddd = j(rootdir, dname)
+                ddd = Paths.j(rootdir, dname)
                 for fll in os.listdir(ddd):
-                    yield cls.strip(j(ddd, fll))
+                    yield cls.strip(Paths.j(ddd, fll))
 
     @classmethod
     def fntime(cls, daystr):
@@ -233,7 +233,7 @@ class Workdir:
     @classmethod
     def cfgdir(cls, name):
         "return path to config file."
-        return j(cls.wdr, "config", name)
+        return Paths.j(cls.wdr, "config", name)
 
     @classmethod
     def configure(cls, wdr=None):
@@ -244,14 +244,14 @@ class Workdir:
     @classmethod
     def home(cls, name):
         "return home working directory."
-        return x(f"~/.{name}")
+        return Paths.x(f"~/.{name}")
 
     @classmethod
     def kinds(cls):
         "show kind on objects in cache."
         assert cls.wdr
         path = cls.path()
-        if not e(path):
+        if not Paths.e(path):
             cls.skel()
         return os.listdir(path)
 
@@ -259,7 +259,7 @@ class Workdir:
     def logdir(cls, path=""):
         "return directory to logs."
         assert cls.wdr
-        return j(cls.wdr, "logs", path)
+        return Paths.j(cls.wdr, "logs", path)
 
     @classmethod
     def long(cls, name):
@@ -278,12 +278,12 @@ class Workdir:
     def moddir(cls):
         "return modules directory."
         assert cls.wdr
-        return j(cls.wdr, "mods")
+        return Paths.j(cls.wdr, "mods")
 
     @classmethod
     def path(cls, *args):
         "return join from workdir."
-        pth = j(cls.wdr, "store", *args)
+        pth = Paths.j(cls.wdr, "store", *args)
         Disk.cdir(pth)
         return pth
 
@@ -291,8 +291,8 @@ class Workdir:
     def pid(cls, name):
         "write pid to file."
         assert cls.wdr
-        filename = j(cls.wdr, f"{name}.pid")
-        if e(filename):
+        filename = Paths.j(cls.wdr, f"{name}.pid")
+        if Paths.e(filename):
             os.unlink(filename)
         path2 = Path(filename)
         path2.parent.mkdir(parents=True, exist_ok=True)
@@ -303,11 +303,11 @@ class Workdir:
     def skel(cls):
         "create directories."
         assert cls.wdr
-        if not e(cls.wdr):
+        if not Paths.e(cls.wdr):
             Disk.cdir(cls.wdr)
-        path = a(cls.wdr)
+        path = Paths.a(cls.wdr)
         for wpth in ["config", "logs", "mods", "store"]:
-            pth = Path(j(path, wpth))
+            pth = Path(Paths.j(path, wpth))
             pth.mkdir(parents=True, exist_ok=True)
 
 

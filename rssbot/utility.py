@@ -24,15 +24,16 @@ from logging          import getLogger as Log
 
 logger = Log(__name__)
 
+class Paths:
 
-a = os.path.abspath
-d = os.path.dirname
-e = os.path.exists
-f = os.path.isfile
-i = os.path.isdir
-j = os.path.join
-n = os.path.normpath
-x = os.path.expanduser
+    a = os.path.abspath
+    d = os.path.dirname
+    e = os.path.exists
+    f = os.path.isfile
+    i = os.path.isdir
+    j = os.path.join
+    n = os.path.normpath
+    x = os.path.expanduser
 
 
 class Format(Formatter):
@@ -116,14 +117,14 @@ class MD5:
         ok = True
         if not __spec__:
             return ok
-        path = d(str(__spec__.origin))
-        if not e(path):
+        path = Paths.d(str(__spec__.origin))
+        if not Paths.e(path):
             return False
         for pth in os.listdir(path):
             if pth.startswith("__") or not pth.endswith(".py") or "statics" in pth:
                 continue
             name = pth[:-3]
-            modpath = j(path, pth)
+            modpath = Paths.j(path, pth)
             if md5s and cls.md5(modpath) != md5s.get(name):
                 logger.warning("mismatch %s", name)
                 ok = False
@@ -148,12 +149,12 @@ class MD5:
             if pth.startswith("__") or not pth.endswith(".py") or "statics" in pth:
                 continue
             name = pth[:-3]
-            data[name] = cls.md5(j(path, pth))
+            data[name] = cls.md5(Paths.j(path, pth))
 
     @classmethod
     def md5(cls, path):
         "calculate md5sum of a file."
-        if not e(path):
+        if not Paths.e(path):
             return ""
         import hashlib
         md5s = hashlib.md5()
@@ -328,7 +329,7 @@ class Utils:
     @staticmethod
     def strip(path, nrchar=3):
         "strip filename from path."
-        return j(*path.split(os.sep)[-nrchar:])
+        return Paths.j(*path.split(os.sep)[-nrchar:])
 
 
 def __dir__():
@@ -338,18 +339,11 @@ def __dir__():
         'Log',
         'Logging',
         'Path',
+        'Paths',
         'Queue',
         'RLock',
         'Thread',
         'Time',
         'Utils',
-        'a',
-        'd',
-        'datetime',
-        'e',
-        'f',
-        'i',
-        'j',
-        'n',
-        'x'
+        'datetime'
     )

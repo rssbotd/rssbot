@@ -17,8 +17,8 @@ from threading import Event, RLock
 
 
 from rssbot.defines import Broker, Buffer, Cfg, Commands, Dicts, Disk, Log
-from rssbot.defines import Main, Message, Methods, Mods, Object, Threads
-from rssbot.defines import Workdir
+from rssbot.defines import Main, Message, Methods, Mods, Object, Paths
+from rssbot.defines import Threads, Workdir
 
 
 logger = Log(__name__)
@@ -508,8 +508,10 @@ class IRC(Buffer):
 
     def start(self, **kwargs):
         "start client."
-        cfg = Disk.read(Workdir.cfgdir("irc")) or {}
-        Methods.update(self.cfg, cfg)
+        pth = Workdir.cfgdir("irc")
+        if e(pth):
+            cfg = Disk.read(pth) or {}
+            Methods.update(self.cfg, cfg)
         if self.cfg.channel not in self.channels:
             self.channels.append(self.cfg.channel)
         self.msgs.connected.clear()

@@ -25,8 +25,8 @@ from threading   import RLock
 
 from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON
 from rssbot.defines import JSONL, Locater, Log, Logging, MD5, Main, Methods
-from rssbot.defines import Pool, Repeater, Runner, Utils, Watcher, Workdir
-from rssbot.utility import e, j
+from rssbot.defines import Paths, Pool, Repeater, Runner, Utils, Watcher
+from rssbot.defines import Workdir
 
 
 logger = Log(__name__)
@@ -150,7 +150,7 @@ class Run:
     )
 
     @classmethod
-    def callback(cls):
+    def callback(cls, path):
         "monitor log file."
         if cls.file is None:
             return
@@ -263,7 +263,7 @@ class Run:
     def start(cls, once=False):
         "initialise module."
         if Config.save:
-            cls.path = j(Workdir.logdir("rss"), 'rss.log')
+            cls.path = Paths.j(Workdir.logdir("rss"), 'rss.log')
             Disk.cdir(cls.path)
             pathlib.Path(cls.path).touch()
             with open(cls.path, "a+", encoding="utf-8") as file:
@@ -636,23 +636,26 @@ def exp(msg):
 
 def imp(msg):
     "import opml."
-    if not msg.args or not e(msg.args[0]):
+    if not msg.args or not Paths.e(msg.args[0]):
         msg.iface("<directory>")
         return
     path = msg.args[0]
     nrs = 0
     with Locks.importlock:
         shortid = Utils.shortid()
-        path = msg.args[0]
-        if e(path):
-            paths = [path,]
+        if Paths.i(path):
+            paths = os.listdir(path)
+            isdir = True
         else:
-            paths = os.listdir(msg,args[0])
-        for fnm in paths:
-            if not fnm.endswith("opml"):
+            isdir = False
+            paths = [path,]
+        for pth in paths:
+            if isdir:
+                pth = Paths.j(path, fnm)
+            if not pth.endswith("opml"):
                 continue
-            logger.debug("importing %s", fnm)
-            nrs += OPML.parsefile(fnm, shortid)
+            logger.debug("importing %s", pth)
+            nrs += OPML.parsefile(pth, shortid)
     if nrs:
         msg.reply(f"added {nrs} urls.")
 
