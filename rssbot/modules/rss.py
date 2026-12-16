@@ -507,11 +507,12 @@ class OPML:
         with open(fnm, "r", encoding="utf-8") as file:
             txt = file.read()
         nrs = 0
+        has = [x.get("rss") for x in Locater.objects("rss")]
         for feed in cls.parse(txt, "outline", "name,xmlUrl"):
             url = feed.get("xmlUrl", None)
-            has = list(Locater.find("rss", {'rss': url}, matching=True))
-            if has:
+            if url in has:
                 continue
+            has.append(url)
             nrs += 1
             feed["rss"] = feed["xmlUrl"]
             del feed["xmlUrl"]
@@ -642,12 +643,16 @@ def imp(msg):
     nrs = 0
     with Locks.importlock:
         shortid = Utils.shortid()
-        for fnm in os.listdir(msg.args[0]):
+        path = msg.args[0]
+        if e(path):
+            paths = [path,]
+        else:
+            paths = os.listdir(msg,args[0])
+        for fnm in paths:
             if not fnm.endswith("opml"):
                 continue
-            pth = j(path, fnm)
-            logger.debug("importing %s", pth)
-            nrs += OPML.parsefile(pth, shortid)
+            logger.debug("importing %s", fnm)
+            nrs += OPML.parsefile(fnm, shortid)
     if nrs:
         msg.reply(f"added {nrs} urls.")
 
