@@ -54,7 +54,7 @@ class Dicts:
     @classmethod
     def deleted(cls, dct):
         "check whether obj had deleted flag set."
-        return "__deleted__" in dct and dct["__deleted__"]
+        return "_deleted" in dct and dct["_deleted"]
 
     @classmethod
     def edit(cls, dct, setter=None, skip=False):
@@ -141,7 +141,7 @@ class Dicts:
     def skip(cls, dct, char=None):
         "skip class keys containing chars."
         if char is None:
-            char = "_"
+            char = "__"
         res = {}
         for key in dct:
             if char in key:

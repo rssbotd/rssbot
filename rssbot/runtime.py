@@ -12,8 +12,8 @@ import time
 from argparse import SUPPRESS, ArgumentParser, RawTextHelpFormatter
 
 
-from .defines import Boot, Client, Command, Commands, Main, MD5
-from .defines import Methods, Mods, Workdir
+from .defines import Boot, Client, Command, Commands, Disk, Main, MD5
+from .defines import Methods, Mods, Watcher, Workdir
 
 
 class Arguments:
@@ -151,6 +151,8 @@ class Kernel(Boot, Daemon):
         if Main.scanner:
             Commands.scanner()
         Commands.add(Cmd.cmd)
+        Watcher.add("config/main", Disk.update)
+        Watcher.start()
 
     @classmethod
     def command(cls, text):
@@ -219,7 +221,6 @@ class Scripts:
     @staticmethod
     def background():
         "background script."
-        Arguments.getargs()
         Main.all = True
         Kernel.boot()
         Kernel.daemon()
@@ -231,7 +232,6 @@ class Scripts:
     @staticmethod
     def console():
         "console script."
-        Arguments.getargs()
         Main.readline = True
         Kernel.boot()
         Kernel.init()
@@ -241,14 +241,12 @@ class Scripts:
     @staticmethod
     def control():
         "cli script."
-        Arguments.getargs()
         Kernel.boot()
         Kernel.command(Main.otxt)
 
     @staticmethod
     def service():
         "service script."
-        Arguments.getargs()
         Main.all = True
         Kernel.boot()
         Kernel.privileges()
@@ -260,6 +258,7 @@ class Scripts:
 
 def dispatch():
     "dispatch to runtime."
+    Arguments.getargs()
     if Main.console:
         Scripts.console()
     elif Main.service:

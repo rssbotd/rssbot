@@ -34,13 +34,14 @@ logger = Log(__name__)
 
 def init():
     "initialize rss module."
-    Methods.update(Config, Disk.read("rss", "config"))
+    Methods.update(Config, Disk.read(Workdir.cfgdir("rss")))
     Run.start()
     nrs = Locater.count("rss")
     txt = f"{nrs} feeds"
     if nrs == 1:
         txt = txt[:-1]
     logger.info(txt)
+    Watcher.add("config/rss", Disk.update)
 
 
 def shutdown():
@@ -52,7 +53,7 @@ class Config(Cfg):
 
     "configuration"
 
-    polltime = 60
+    sleep = 60
     save = False
 
 
@@ -72,7 +73,7 @@ class Dump(Data):
                 self.fnm, _x = Locater.first(Methods.fqn(self))
             if not self.fnm:
                 self.fnm = Disk.ident(self)
-            Disk.write(vars(self), self.fnm)
+            Disk.write(vars(self), Workdir.path(self.fnm))
 
     def load(self):
         "load from disk."
@@ -174,7 +175,7 @@ class Run:
             if fed.get("skip", False):
                 fed["error"] = ""
                 fed["skip"] = False
-                Disk.write(fed, fnm)
+                Disk.write(fed, Workdir.path(fnm))
                 counter += 1
                 if counter >= 10:
                     break
@@ -273,7 +274,7 @@ class Run:
         cls.state.load()
         Pool.init(4, Fetcher)
         if not once:
-            Repeater.add(Config.polltime, cls.run)
+            Repeater.add(Config.sleep, cls.run)
             Repeater.add(3600, cls.clear)
             Repeater.add(60, gc.collect, 2)
             Repeater.start()
@@ -344,7 +345,7 @@ class Fetcher(Runner):
             feed["error"] = str(error.msg or error.reason or "none")
             if self.doskip(error):
                 feed["skip"] = True
-                Disk.write(feed, fnm)
+                Disk.write(feed, Workdir.path(fnm))
         return result
 
     def getfeed(self, fnm, feed):
@@ -385,7 +386,7 @@ class Fetcher(Runner):
         )
         if has:
             feed["_seen"] = feed["_seen"][:counter-1]
-            Disk.write(feed, fnm)
+            Disk.write(feed, Workdir.path(fnm))
         return counter
 
 
@@ -517,7 +518,7 @@ class OPML:
             uri = urllib.parse.urlparse(url)
             feed["name"] = Run.feedname(uri)
             feed["insertid"] = insertid
-            Disk.write(feed, Disk.ident(Rss))
+            Disk.write(feed, Workdir.path(Disk.ident(Rss)))
         return nrs
 
 
@@ -613,7 +614,7 @@ def dpl(msg):
                 msg.reply(feed.get("display_list", "none"))
                 return
             feed.update(setter)
-            Disk.write(feed, fnm)
+            Disk.write(feed, Workdir.path(fnm))
     msg.ok()
 
 
@@ -665,7 +666,7 @@ def nme(msg):
                                 {"rss": msg.args[0]},
                                ):
         fed["name"] = name
-        Disk.write(fed, fnm)
+        Disk.write(fed, Workdir.path(fnm))
     msg.ok()
 
 
@@ -678,7 +679,7 @@ def rem(msg):
         if msg.args[0] not in fed.get("rss", ""):
             continue
         fed["__deleted__"] = True
-        Disk.write(fed, fnm)
+        Disk.write(fed, Workdir.path(fnm))
         msg.ok()
         break
 
@@ -699,7 +700,7 @@ def res(msg):
         fed["__deleted__"] = False
         fed['error'] = ""
         fed["skip"] = False
-        Disk.write(fed, fnm)
+        Disk.write(fed, Workdir.path(fnm))
     txt = f"{nrs} feeds"
     if nrs == 1:
         txt = txt[:-1]
@@ -721,7 +722,7 @@ def rss(msg):
             return
     data = Rss()
     data.rss = msg.args[0]
-    Disk.write(vars(data), Disk.ident(Rss))
+    Disk.write(vars(data), Workdir.path(Disk.ident(Rss)))
     msg.ok()
 
 

@@ -68,7 +68,7 @@ class Watcher:
     "watch files"
 
     cbs = {}
-    sleep  = 1.0
+    sleep  = 10.0
     running = Event()
     stopped = Event()
     times = {}
@@ -99,7 +99,7 @@ class Watcher:
                     continue
                 mtime = os.stat(path).st_mtime
                 if mtime > cls.times[path]:
-                    callback()
+                    callback(path)
                 cls.times[path] = mtime
             time.sleep(cls.sleep)
         cls.stopped.set()
@@ -110,7 +110,7 @@ class Watcher:
         if cls.running.is_set():
             return
         cls.running.set()
-        kwargs["name"] = "Monitor"
+        kwargs["name"] = "Watcher"
         Threads.start(cls.loop, **kwargs)
 
     @classmethod

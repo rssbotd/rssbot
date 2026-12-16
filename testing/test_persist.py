@@ -38,20 +38,23 @@ class TestDisk(unittest.TestCase):
     def test_loadcfg(self):
         "test loading from disk."
         Main.a = "b"
-        Disk.write(Dicts.skip(vars(Main)), "main", "config")
-        cfg = Disk.read("main", "config")
+        path = j(Workdir.wdr, "config", "main")
+        Disk.write(Dicts.skip(vars(Main)), path)
+        cfg = Disk.read(path)
         self.assertEqual(cfg.get("a", None), "b")
 
     def test_save(self):
         "test saving to disk."
         obj = {}
-        opath = Disk.write(obj, "test")
-        self.assertTrue(e(j(Workdir.wdr, "store", opath)))
+        path = j(Workdir.wdr, "config", "main")
+        Disk.write(obj, path)
+        self.assertTrue(e(path))
 
     def test_writecfg(self):
         "test writing config to disk."
         Main.a = "b"
-        Disk.write(Dicts.skip(vars(Main)), "main", "config")
+        path = j(Workdir.wdr, "config", "main")
+        Disk.write(Dicts.skip(vars(Main)), path)
         self.assertTrue(e(j(Workdir.wdr, "config", "main")))
 
 

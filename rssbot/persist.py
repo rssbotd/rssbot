@@ -86,42 +86,37 @@ class Disk:
         return j(Methods.fqn(clz), *str(datetime.now(tz=None)).split())
 
     @classmethod
-    def read(cls, path, base="store"):
-        "read object from path."
-        with cls.lock:
-            dct = {}
-            pth = j(Workdir.wdr, base, path)
-            if not e(pth):
-                return dct
-            mtime = os.stat(pth).st_mtime
-            if mtime <= cls.times.get(path, 0):
-                dct = Cache.get(path)
-            if not dct:
-                logger.debug("reads %s/%s", base, path)
-                cls.times[path] = mtime
-                with open(pth, "r", encoding="utf-8") as fpt:
-                    try:
-                        dct = JSON.load(fpt)
-                        Cache.sync(path, dct)
-                    except json.JSONDecodeError as ex:
-                        raise DecodeError(Utils.strip(pth)) from ex
-            else:
-                logger.debug("cache %s/%s", base, path)
-            return dct
+    def mtime(cls, path):
+        "see whether file has changed."
+        mtime = os.stat(path).st_mtime
+        if mtime > cls.times.get(path, 0):
+            cls.times[path] = mtime
+            return True
+        return False
 
     @classmethod
-    def write(cls, dct,  path, base="store"):
-        "write object to disk."
-        if not path:
-            raise MissingPath
+    def read(cls, path):
+        "read object from path."
         with cls.lock:
-            pth = j(Workdir.wdr, base, path)
-            logger.debug("write %s/%s", base, path)
-            cls.cdir(pth)
-            with open(pth, "w", encoding="utf-8") as fpt:
+            logger.debug("reads %s", path)
+            with open(path, "r", encoding="utf-8") as fpt:
+                try:
+                    return JSON.load(fpt)
+                except json.JSONDecodeError as ex:
+                    raise DecodeError(Utils.strip(path)) from ex
+
+    @classmethod
+    def update(cls, path):
+        "update cache with file."
+        Cache.sync(path, Disk.read(path))
+
+    @classmethod
+    def write(cls, dct,  path):
+        "write object to disk."
+        with cls.lock:
+            logger.debug("write %s", path)
+            with open(path, "w", encoding="utf-8") as fpt:
                 JSON.dump(dct, fpt, indent=4)
-            Cache.sync(path, dct)
-            return path
 
 
 class Locater:
@@ -149,8 +144,9 @@ class Locater:
         "locate objects by matching atributes."
         if selector is None:
             selector = {}
-        for pth in cls.fns(Workdir.long(kind)):
-            dct = Disk.read(pth)
+        path = Workdir.path(Workdir.long(kind))
+        for pth in cls.fns(path):
+            dct = Disk.read(Workdir.path(pth))
             if not removed and Dicts.deleted(dct):
                 continue
             if selector and not Dicts.search(dct, selector, matching):
@@ -169,9 +165,8 @@ class Locater:
         return (None, None)
 
     @classmethod
-    def fns(cls, kind):
+    def fns(cls, path):
         "file names by kind of object."
-        path = j(Workdir.wdr, "store", kind)
         for rootdir, dirs, _files in os.walk(path, topdown=True):
             for dname in dirs:
                 if dname.count("-") != 2:
@@ -236,6 +231,11 @@ class Workdir:
     wdr = ""
 
     @classmethod
+    def cfgdir(cls, name):
+        "return path to config file."
+        return j(cls.wdr, "config", name)
+
+    @classmethod
     def configure(cls, wdr=None):
         "configure storage path."
         cls.wdr = wdr or Main.wdr or cls.wdr or cls.home(Main.name)
@@ -250,7 +250,7 @@ class Workdir:
     def kinds(cls):
         "show kind on objects in cache."
         assert cls.wdr
-        path = j(cls.wdr, "store")
+        path = cls.path()
         if not e(path):
             cls.skel()
         return os.listdir(path)
@@ -279,6 +279,13 @@ class Workdir:
         "return modules directory."
         assert cls.wdr
         return j(cls.wdr, "mods")
+
+    @classmethod
+    def path(cls, *args):
+        "return join from workdir."
+        pth = j(cls.wdr, "store", *args)
+        Disk.cdir(pth)
+        return pth
 
     @classmethod
     def pid(cls, name):
