@@ -47,5 +47,5 @@ def cfg(msg):
         dct = {}
     Dicts.edit(dct, msg.sets)
     Methods.update(config, dct)
-    Disk.write(Dicts.skip(vars(config)), Workdir.path(path))
+    Disk.write(Dicts.skip(vars(config)), path)
     msg.ok()

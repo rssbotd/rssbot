@@ -99,7 +99,7 @@ class Disk:
         "read object from path."
         with cls.lock:
             logger.debug("reads %s", path)
-            with open(path, "r", encoding="utf-8") as fpt:
+            with open(Workdir.path(path), "r", encoding="utf-8") as fpt:
                 try:
                     return JSON.load(fpt)
                 except json.JSONDecodeError as ex:
@@ -115,9 +115,9 @@ class Disk:
         "write object to disk."
         with cls.lock:
             logger.debug("write %s", path)
-            with open(path, "w", encoding="utf-8") as fpt:
+            with open(Workdir.path(path), "w", encoding="utf-8") as fpt:
                 JSON.dump(dct, fpt, indent=4)
-
+            Cache.sync(path, dct)
 
 class Locater:
 
@@ -145,10 +145,12 @@ class Locater:
         if selector is None:
             selector = {}
         path = Workdir.path(Workdir.long(kind))
+        print(path)
         for pth in cls.fns(path):
+            print(pth)
             dct = Cache.get(pth)
             if not dct:
-                dct = Disk.read(Workdir.path(pth))
+                dct = Disk.read(pth)
                 Cache.sync(pth, dct)
             if not removed and Dicts.deleted(dct):
                 continue
@@ -231,6 +233,7 @@ class Workdir:
 
     "the store everything directory"
 
+    paths = ["config", "store"]
     wdr = ""
 
     @classmethod
@@ -253,7 +256,7 @@ class Workdir:
     def kinds(cls):
         "show kind on objects in cache."
         assert cls.wdr
-        path = cls.path()
+        path = Paths.j(cls.wdr, "store")
         if not Paths.e(path):
             cls.skel()
         return os.listdir(path)
@@ -284,9 +287,13 @@ class Workdir:
         return Paths.j(cls.wdr, "mods")
 
     @classmethod
-    def path(cls, *args):
+    def path(cls, pth):
         "return join from workdir."
-        pth = Paths.j(cls.wdr, "store", *args)
+        if pth and pth.split(os.sep)[0] not in cls.paths:
+            pth = Paths.j(cls.wdr, "store", pth)
+        else:
+            pth = Paths.j(cls.wdr, pth)
+        print(pth)
         Disk.cdir(pth)
         return pth
 

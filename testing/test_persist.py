@@ -8,9 +8,8 @@
 import unittest
 
 
-from rssbot.defines import Dicts, Disk, Main, Locater, Workdir
+from rssbot.defines import Dicts, Disk, Main, Locater, Paths, Workdir
 from rssbot.persist import Cache
-from rssbot.utility import e, j
 
 
 Workdir.wdr = '.test'
@@ -38,7 +37,7 @@ class TestDisk(unittest.TestCase):
     def test_loadcfg(self):
         "test loading from disk."
         Main.a = "b"
-        path = j(Workdir.wdr, "config", "main")
+        path = Paths.j(Workdir.wdr, "config", "main")
         Disk.write(Dicts.skip(vars(Main)), path)
         cfg = Disk.read(path)
         self.assertEqual(cfg.get("a", None), "b")
@@ -46,16 +45,16 @@ class TestDisk(unittest.TestCase):
     def test_save(self):
         "test saving to disk."
         obj = {}
-        path = j(Workdir.wdr, "config", "main")
+        path = Paths.j(Workdir.wdr, "config", "main")
         Disk.write(obj, path)
-        self.assertTrue(e(path))
+        self.assertTrue(Paths.e(path))
 
     def test_writecfg(self):
         "test writing config to disk."
         Main.a = "b"
-        path = j(Workdir.wdr, "config", "main")
+        path = Paths.j(Workdir.wdr, "config", "main")
         Disk.write(Dicts.skip(vars(Main)), path)
-        self.assertTrue(e(j(Workdir.wdr, "config", "main")))
+        self.assertTrue(Paths.e(Paths.j(Workdir.wdr, "config", "main")))
 
 
 class TestLocater(unittest.TestCase):

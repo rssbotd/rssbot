@@ -22,10 +22,9 @@ def fnd(msg):
         return
     otype = msg.args[0]
     nmr = 0
-    for fnm, dct in sorted(
-        Locater.find(otype, msg.gets),
-        key=lambda x: Locater.fntime(x[0])
-    ):
+    objs = Locater.find(otype, msg.gets)
+    print(objs)
+    for fnm, dct in sorted(objs, key=lambda x: Locater.fntime(x[0])):
         diff = time.time()-Locater.fntime(fnm)
         msg.reply(f"{nmr} {Dicts.fmt(dct)} {Time.elapsed(diff)}")
         nmr += 1

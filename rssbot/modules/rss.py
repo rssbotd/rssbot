@@ -73,7 +73,7 @@ class Dump(Data):
                 self.fnm, _x = Locater.first(Methods.fqn(self))
             if not self.fnm:
                 self.fnm = Disk.ident(self)
-            Disk.write(vars(self), Workdir.path(self.fnm))
+            Disk.write(vars(self), self.fnm)
 
     def load(self):
         "load from disk."
@@ -175,7 +175,7 @@ class Run:
             if fed.get("skip", False):
                 fed["error"] = ""
                 fed["skip"] = False
-                Disk.write(fed, Workdir.path(fnm))
+                Disk.write(fed, fnm)
                 counter += 1
                 if counter >= 10:
                     break
@@ -236,7 +236,7 @@ class Run:
             return True
         if not feed.get("_seen", False):
             feed["_seen"] = []
-        feed.get("_seen", []).insert(0, md5)
+        feed.get("_seen").insert(0, md5)
         return False
 
     @classmethod
@@ -336,15 +336,15 @@ class Fetcher(Runner):
             errr = ex
         except (SSLError, HTTPError, URLError) as ex:
             errr = ex
-        if errr:
-            Methods.update(error, vars(errr))
-            error.type = str(type(errr))
-            feed["status"] = error.code or error.errno or error.status
-            feed["error"] = str(error.msg or error.reason or "none")
-            if self.doskip(error):
-                feed["skip"] = True
-                Disk.write(feed, Workdir.path(fnm))
-            logger.debug("error %s %s %s", url, feed.get("status"), feed.get("error"))
+        Methods.update(error, vars(errr))
+        error.type = str(type(errr))
+        feed["status"] = error.code or error.errno or error.status
+        feed["error"] = str(error.msg or error.reason or "none")
+        if self.doskip(error):
+            logger.debug("setting skip on %s", feed.get("rss", "none"))
+            feed["skip"] = True
+            Disk.write(feed, fnm)
+        logger.debug("error %s %s %s", url, feed.get("status"), feed.get("error"))
 
     def getfeed(self, fnm, feed):
         "fetch a feed."
@@ -355,9 +355,8 @@ class Fetcher(Runner):
 
     def run(self, *args, **kwargs): # pylint: disable=unused-argument
         "poll all feeds."
-        counter = 0
         fnm, feed, silent = args
-        has = False
+        counter = 0
         gotcha = 0
         for dct in self.getfeed(fnm, feed):
             if not dct:
@@ -373,11 +372,11 @@ class Fetcher(Runner):
                 if not Run.got(txt, feed):
                     Fleet.announce(txt)
                     gotcha += 1
-                    has = True
                 del txt
-        if has:
-            feed["_seen"] = feed["_seen"][:counter-1]
-            Disk.write(feed, Workdir.path(fnm))
+        if gotcha:
+            feed["_seen"] = feed["_seen"][:counter]
+            logger.debug("seen stripped to %s", counter)
+            Disk.write(feed, fnm)
         return counter
 
 
@@ -512,7 +511,7 @@ class OPML:
             uri = urllib.parse.urlparse(url)
             feed["name"] = Run.feedname(uri)
             feed["insertid"] = insertid
-            Disk.write(feed, Workdir.path(Disk.ident(Rss)))
+            Disk.write(feed, Disk.ident(Rss))
         return nrs
 
 
@@ -608,7 +607,7 @@ def dpl(msg):
                 msg.reply(feed.get("display_list", "none"))
                 return
             feed.update(setter)
-            Disk.write(feed, Workdir.path(fnm))
+            Disk.write(feed, fnm)
     msg.ok()
 
 
@@ -667,7 +666,7 @@ def nme(msg):
                                 {"rss": msg.args[0]},
                                ):
         fed["name"] = name
-        Disk.write(fed, Workdir.path(fnm))
+        Disk.write(fed, fnm)
     msg.ok()
 
 
@@ -680,7 +679,7 @@ def rem(msg):
         if msg.args[0] not in fed.get("rss", ""):
             continue
         fed["__deleted__"] = True
-        Disk.write(fed, Workdir.path(fnm))
+        Disk.write(fed, fnm)
         msg.ok()
         break
 
@@ -701,7 +700,7 @@ def res(msg):
         fed["__deleted__"] = False
         fed['error'] = ""
         fed["skip"] = False
-        Disk.write(fed, Workdir.path(fnm))
+        Disk.write(fed, fnm)
     txt = f"{nrs} feeds"
     if nrs == 1:
         txt = txt[:-1]
@@ -723,7 +722,7 @@ def rss(msg):
             return
     data = Rss()
     data.rss = msg.args[0]
-    Disk.write(vars(data), Workdir.path(Disk.ident(Rss)))
+    Disk.write(vars(data), Disk.ident(Rss))
     msg.ok()
 
 
