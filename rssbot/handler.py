@@ -5,12 +5,53 @@
 
 
 import os
+import time
 import _thread
 
 
 from .objects import Methods
 from .threads import Threads
 from .utility import Event, Queue, RLock
+
+
+class Pool:
+
+    "multiple runners"
+
+    runners = []
+    lock = RLock()
+    max = os.cpu_count()
+    nrcpu = 1
+    nrlast = 0
+
+    @classmethod
+    def add(cls, runner):
+        "add a runner."
+        cls.runners.append(runner)
+
+    @classmethod
+    def busy(cls):
+        "see if pool is busy."
+        return all(runner.queue.qsize() for runner in cls.runners)
+
+    @classmethod
+    def init(cls, nrs, clz):
+        "initialze a number of runners."
+        cls.nrcpu = nrs
+        for nr in range(nrs):
+            runner = clz()
+            runner.start(name=f"{Methods.clsname(runner)}{nr}")
+            cls.add(runner)
+
+    @classmethod
+    def put(cls, *args):
+        "push job to a runner."
+        with cls.lock:
+            if cls.nrlast-1 >= len(cls.runners)-1:
+                cls.nrlast = 0
+            clt = cls.runners[cls.nrlast-1]
+            clt.put(*args)
+            cls.nrlast += 1
 
 
 class Handler:
@@ -113,44 +154,55 @@ class Runner(Handler):
         "skip wait."
 
 
-class Pool:
+class Repeater:
 
-    "multiple runners"
+    "repeat at interval"
 
-    runners = []
-    lock = RLock()
-    max = os.cpu_count()
-    nrcpu = 1
-    nrlast = 0
+    running = Event()
+    stopped = Event()
+    todo = {}
 
     @classmethod
-    def add(cls, runner):
-        "add a runner."
-        cls.runners.append(runner)
+    def add(cls, sleeptime, func, *args, **kwargs):
+        "add a repeater."
+        slp = str(sleeptime)
+        if slp not in cls.todo:
+            cls.todo[slp] = []
+        cls.todo[slp].append((func, args, kwargs))
 
     @classmethod
-    def busy(cls):
-        "see if pool is busy."
-        return all(runner.queue.qsize() for runner in cls.runners)
+    def loop(cls):
+        "repeater loop."
+        counter = 0
+        while cls.running.is_set():
+            time.sleep(1.0)
+            counter += 1
+            for sleeptime, arguments in cls.todo.items():
+                slept = int(sleeptime)
+                if counter % slept != 0:
+                    continue
+                for func, args, kwargs in arguments:
+                    Threads.start(func, *args, **kwargs)
+        cls.stopped.set()
 
     @classmethod
-    def init(cls, nrs, clz):
-        "initialze a number of runners."
-        cls.nrcpu = nrs
-        for nr in range(nrs):
-            runner = clz()
-            runner.start(name=f"{Methods.clsname(runner)}{nr}")
-            cls.add(runner)
+    def start(cls):
+        "start callback loop."
+        if cls.running.is_set():
+            return
+        cls.stopped.clear()
+        cls.running.set()
+        Threads.start(cls.loop, name="Repeater")
 
     @classmethod
-    def put(cls, *args):
-        "push job to a runner."
-        with cls.lock:
-            if cls.nrlast-1 >= len(cls.runners)-1:
-                cls.nrlast = 0
-            clt = cls.runners[cls.nrlast-1]
-            clt.put(*args)
-            cls.nrlast += 1
+    def stop(cls):
+        "stop loop."
+        cls.running.clear()
+
+    @classmethod
+    def wait(cls):
+        "wait for loop to stop."
+        cls.stopped.wait()
 
 
 def __dir__():
@@ -158,5 +210,6 @@ def __dir__():
         'Callbacks',
         'Handler',
         'Pool',
+        'Repeater',
         'Runner'
     )

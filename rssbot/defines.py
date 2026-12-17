@@ -8,17 +8,17 @@ from .booting import Boot
 from .brokers import Broker, Fleet
 from .command import Commands
 from .configs import Cfg, Config, Main
-from .display import Buffer, Client, Display, Output
+from .display import Buffered, Client, Display, Output
 from .encoder import JSON, JSONL
-from .handler import Callbacks, Handler, Pool, Runner
+from .handler import Callbacks, Handler, Pool, Repeater, Runner
 from .message import Command, Message
 from .objects import Data, Dicts, Methods, Object
 from .package import Mods
 from .parsers import Parser
 from .persist import Disk, Locater, Workdir
-from .repeats import Repeater, Watcher
 from .threads import Errors, Task, Threads
 from .utility import MD5, Format, Log, Logging, Paths, Time, Utils
+from .watcher import Watcher
 
 
 __all__ = (
@@ -27,7 +27,7 @@ __all__ = (
     'MD5',
     'Boot',
     'Broker',
-    'Buffer',
+    'Buffered',
     'Callbacks',
     'Cfg',
     'Client',

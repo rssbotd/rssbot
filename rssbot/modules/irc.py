@@ -16,7 +16,7 @@ from queue     import Queue
 from threading import Event, RLock
 
 
-from rssbot.defines import Broker, Buffer, Cfg, Commands, Dicts, Disk, Log
+from rssbot.defines import Broker, Buffered, Cfg, Commands, Dicts, Disk, Log
 from rssbot.defines import Main, Message, Methods, Mods, Object, Paths
 from rssbot.defines import Threads, Workdir
 
@@ -130,12 +130,12 @@ class TextWrap(textwrap.TextWrapper):
 wrapper = TextWrap()
 
 
-class IRC(Buffer):
+class IRC(Buffered):
 
     "IYC client"
 
     def __init__(self):
-        Buffer.__init__(self)
+        Buffered.__init__(self)
         self.buffer = []
         self.cfg = Config()
         self.channels = []
@@ -517,7 +517,7 @@ class IRC(Buffer):
         self.msgs.connected.clear()
         self.msgs.joined.clear()
         self.msgs.ready.clear()
-        Buffer.start(self)
+        Buffered.start(self)
         if not self.state.keeprunning:
             Threads.start(self.keep, **kwargs)
         Threads.start(self.doconnect, **kwargs)
@@ -525,7 +525,7 @@ class IRC(Buffer):
     def stop(self):
         "stop client."
         self.state.stopkeep = True
-        Buffer.stop(self)
+        Buffered.stop(self)
 
     def wait(self):
         "wait for client to join."

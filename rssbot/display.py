@@ -114,7 +114,7 @@ class Output(Display):
             _thread.interrupt_main()
 
 
-class Buffer(Callbacks, Output):
+class Buffered(Callbacks, Output):
 
     "buffered output"
 
@@ -140,7 +140,7 @@ class Buffer(Callbacks, Output):
 
 def __dir__():
     return (
-        'Buffer',
+        'Buffered',
         'Client',
         'Display',
         'Output'

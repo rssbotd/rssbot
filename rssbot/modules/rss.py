@@ -254,7 +254,7 @@ class Run:
         with cls.lock:
             for fnm, fed in Locater.find("rss"):
                 if fed.get("skip", False):
-                    logger.debug("skips %s", fed.get("rss"))
+                    logger.debug("%s skipped", fed.get("rss"))
                     continue
                 Pool.put((fnm, fed, silent))
                 nrs += 1
@@ -344,7 +344,7 @@ class Fetcher(Runner):
             logger.debug("setting skip on %s", feed.get("rss", "none"))
             feed["skip"] = True
             Disk.write(feed, fnm)
-        logger.debug("error %s %s %s", url, feed.get("status"), feed.get("error"))
+        logger.debug("%s %s %s", url, feed.get("status"), feed.get("error"))
 
     def getfeed(self, fnm, feed):
         "fetch a feed."
@@ -410,7 +410,8 @@ class Fetching:
             if modi:
                 cls.modified[req.get_full_url()] = modi
             result = str(response.read(), "utf-8", errors='ignore')
-            logger.debug("fetch %s %s", url, response.code)
+            print(dir(response))
+            logger.debug("%s %s", url, response.code)
             return result
 
     @classmethod

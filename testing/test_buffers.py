@@ -7,7 +7,7 @@
 import unittest
 
 
-from rssbot.defines import Buffer
+from rssbot.defines import Buffered
 
 
 class TestBuffer(unittest.TestCase):
@@ -16,5 +16,5 @@ class TestBuffer(unittest.TestCase):
 
     def test_construct(self):
         "test biffer construction."
-        buffer = Buffer()
-        self.assertTrue(type(buffer), Buffer)
+        buffer = Buffered()
+        self.assertTrue(type(buffer), Buffered)
