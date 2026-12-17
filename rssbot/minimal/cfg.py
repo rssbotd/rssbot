@@ -18,7 +18,7 @@ def cfg(msg):
         msg.iface(f"<{mods}>")
         return
     name = msg.args[0]
-    path = Paths.j(Workdir.wdr, "config", name)
+    path = Paths.j("config", name)
     if name != "main":
         mod = Mods.get(name)
         if not mod:
@@ -31,7 +31,7 @@ def cfg(msg):
     else:
         config = Main
     if not msg.sets:
-        if Paths.e(path):
+        if Paths.e(Workdir.path(path)):
             Methods.update(config, Disk.read(path))
         msg.reply(
             Dicts.fmt(

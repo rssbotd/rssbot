@@ -409,9 +409,9 @@ class Fetching:
             modi = response.headers.get('Last-Modified', "")
             if modi:
                 cls.modified[req.get_full_url()] = modi
-            res = str(response.read(), "utf-8", errors='ignore')
+            result = str(response.read(), "utf-8", errors='ignore')
             logger.debug("fetch %s %s", url, response.code)
-            return res
+            return result
 
     @classmethod
     def striphtml(cls, text):
@@ -643,7 +643,7 @@ def imp(msg):
             paths = [path,]
         for pth in paths:
             if isdir:
-                pth = Paths.j(path, fnm)
+                pth = Paths.j(path, pth)
             if not pth.endswith("opml"):
                 continue
             logger.debug("importing %s", pth)

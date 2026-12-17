@@ -145,9 +145,7 @@ class Locater:
         if selector is None:
             selector = {}
         path = Workdir.path(Workdir.long(kind))
-        print(path)
         for pth in cls.fns(path):
-            print(pth)
             dct = Cache.get(pth)
             if not dct:
                 dct = Disk.read(pth)
@@ -293,7 +291,6 @@ class Workdir:
             pth = Paths.j(cls.wdr, "store", pth)
         else:
             pth = Paths.j(cls.wdr, pth)
-        print(pth)
         Disk.cdir(pth)
         return pth
 

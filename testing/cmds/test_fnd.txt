@@ -10,7 +10,7 @@
 
 
 >>> cmd("fnd")
-['config,rss']
+['rss']
 
 
 >>> res = cmd("fnd rss")

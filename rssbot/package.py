@@ -32,7 +32,7 @@ class Mods:
         cls.dir(f"{Main.name}.modules", cls.moddir())
         if Main.path:
             for pth in Utils.spl(Main.path):
-                pth = n(pth)
+                pth = Paths.n(pth)
                 pkgname = pth.rsplit(os.sep, maxsplit=1)[-1]
                 cls.dir(pkgname, pth)
 

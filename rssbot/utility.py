@@ -24,7 +24,10 @@ from logging          import getLogger as Log
 
 logger = Log(__name__)
 
+
 class Paths:
+
+    "os.path"
 
     a = os.path.abspath
     d = os.path.dirname
@@ -287,7 +290,7 @@ class Utils:
     @staticmethod
     def home(name):
         "return home working directory."
-        return x(f"~/.{name}")
+        return Paths.x(f"~/.{name}")
 
     @staticmethod
     def listdir(path, ignore=""):

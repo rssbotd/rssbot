@@ -37,7 +37,7 @@ class TestDisk(unittest.TestCase):
     def test_loadcfg(self):
         "test loading from disk."
         Main.a = "b"
-        path = Paths.j(Workdir.wdr, "config", "main")
+        path = Paths.j("config", "main")
         Disk.write(Dicts.skip(vars(Main)), path)
         cfg = Disk.read(path)
         self.assertEqual(cfg.get("a", None), "b")
@@ -45,16 +45,17 @@ class TestDisk(unittest.TestCase):
     def test_save(self):
         "test saving to disk."
         obj = {}
-        path = Paths.j(Workdir.wdr, "config", "main")
+        path = Paths.j("config", "main")
+        print(path)
         Disk.write(obj, path)
-        self.assertTrue(Paths.e(path))
+        self.assertTrue(Paths.e(Workdir.path(path)))
 
     def test_writecfg(self):
         "test writing config to disk."
         Main.a = "b"
-        path = Paths.j(Workdir.wdr, "config", "main")
+        path = Paths.j("config", "main")
         Disk.write(Dicts.skip(vars(Main)), path)
-        self.assertTrue(Paths.e(Paths.j(Workdir.wdr, "config", "main")))
+        self.assertTrue(Paths.e(Workdir.path(path)))
 
 
 class TestLocater(unittest.TestCase):
