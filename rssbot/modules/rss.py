@@ -249,14 +249,15 @@ class Run:
         "do a fetch run of all feeds."
         nrs = 0
         if Pool.busy():
-            logger.debug("next!")
+            logger.debug("next %s !", Config.sleep)
             return 0
-        for fnm, fed in Locater.find("rss"):
-            if fed.get("skip", False):
-                Locater.remove(fnm)
-                continue
-            Pool.put((fnm, fed, silent))
-            nrs += 1
+        with cls.lock:
+            for fnm, fed in Locater.find("rss"):
+                if fed.get("skip", False):
+                    logger.debug("skips %s", fed.get("rss"))
+                    continue
+                Pool.put((fnm, fed, silent))
+                nrs += 1
         return nrs
 
     @classmethod
@@ -272,7 +273,7 @@ class Run:
             Watcher.add(cls.path, cls.callback)
             Watcher.start(name="Watcher")
         cls.state.load()
-        Pool.init(4, Fetcher)
+        Pool.init(3, Fetcher)
         if not once:
             Repeater.add(Config.sleep, cls.run)
             Repeater.add(3600, cls.clear)
@@ -322,7 +323,6 @@ class Fetcher(Runner):
         reason = str(err.reason)
         return any(txt in reason for txt in self.skiptxt)
 
-
     def fetch(self, fnm, feed):
         "fetch a feed."
         url = feed.get("rss", None)
@@ -330,10 +330,8 @@ class Fetcher(Runner):
             return
         error = Error()
         errr = None
-        result = None
         try:
-            result = Fetching.geturl(url)
-            error.status = 200
+            return Fetching.geturl(url)
         except (ConnectionResetError, RemoteDisconnected, TimeoutError) as ex:
             errr = ex
         except (SSLError, HTTPError, URLError) as ex:
@@ -346,7 +344,7 @@ class Fetcher(Runner):
             if self.doskip(error):
                 feed["skip"] = True
                 Disk.write(feed, Workdir.path(fnm))
-        return result
+            logger.debug("error %s %s %s", url, feed.get("status"), feed.get("error"))
 
     def getfeed(self, fnm, feed):
         "fetch a feed."
@@ -364,10 +362,10 @@ class Fetcher(Runner):
         for dct in self.getfeed(fnm, feed):
             if not dct:
                 continue
-            dct.update(feed)
-            counter += 1
             if Dicts.isempty(dct):
                 continue
+            dct.update(feed)
+            counter += 1
             if Config.save:
                 Run.log(JSON.dumps(dct))
             if not silent:
@@ -377,13 +375,6 @@ class Fetcher(Runner):
                     gotcha += 1
                     has = True
                 del txt
-            del dct
-        logger.debug(
-            "%s %s %s",
-            feed.get("rss", ""),
-            feed.get("status", ""),
-            feed.get("error", "")
-        )
         if has:
             feed["_seen"] = feed["_seen"][:counter-1]
             Disk.write(feed, Workdir.path(fnm))
@@ -419,7 +410,9 @@ class Fetching:
             modi = response.headers.get('Last-Modified', "")
             if modi:
                 cls.modified[req.get_full_url()] = modi
-            return str(response.read(), "utf-8", errors='ignore')
+            res = str(response.read(), "utf-8", errors='ignore')
+            logger.debug("fetch %s %s", url, response.code)
+            return res
 
     @classmethod
     def striphtml(cls, text):

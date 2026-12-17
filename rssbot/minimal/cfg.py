@@ -18,7 +18,7 @@ def cfg(msg):
         msg.iface(f"<{mods}>")
         return
     name = msg.args[0]
-    path = Workdir.path("config", name)
+    path = Paths.j(Workdir.wdr, "config", name)
     if name != "main":
         mod = Mods.get(name)
         if not mod:

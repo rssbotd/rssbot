@@ -146,7 +146,10 @@ class Locater:
             selector = {}
         path = Workdir.path(Workdir.long(kind))
         for pth in cls.fns(path):
-            dct = Disk.read(Workdir.path(pth))
+            dct = Cache.get(pth)
+            if not dct:
+                dct = Disk.read(Workdir.path(pth))
+                Cache.sync(pth, dct)
             if not removed and Dicts.deleted(dct):
                 continue
             if selector and not Dicts.search(dct, selector, matching):

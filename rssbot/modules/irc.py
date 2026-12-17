@@ -509,7 +509,7 @@ class IRC(Buffer):
     def start(self, **kwargs):
         "start client."
         pth = Workdir.cfgdir("irc")
-        if e(pth):
+        if Paths.e(pth):
             cfg = Disk.read(pth) or {}
             Methods.update(self.cfg, cfg)
         if self.cfg.channel not in self.channels:
