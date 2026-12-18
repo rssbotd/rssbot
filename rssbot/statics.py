@@ -14,7 +14,7 @@ CORE = {
     "encoder": "51af17efa43d131b6726426c32c7e124",
     "handler": "b1e6aa5c1ef9339c849cdcf6f0a60bfc",
     "message": "9b6bb956dc3180e4a6a126644fcfdf38",
-    "objects": "f9912a5f441b7fe2878baa76206e35c0",
+    "objects": "f9a380b60586c012e84ed35b99ed1bbe",
     "package": "2117d894cb09205002a706b41914ccca",
     "parsers": "e0a22bc9e56c75f3330e89b1b742bdf1",
     "persist": "226325425a6e0ddaf7f1db6741d22d0a",
@@ -27,10 +27,10 @@ CORE = {
 
 MODULES = {
     "adm": "7c6e0d7287003c0076a069aac3cca250",
-    "cfg": "7bdfd5f75ce39bdcb846eef4330da2a6",
+    "cfg": "33c98c27f54384743d38d889523c6782",
     "fnd": "6960b0d041f1aea229c838a5a39e941e",
-    "irc": "c1bdf81a24938b33b8fb015ebf157538",
-    "rss": "fb1db963b9725b4ef0c34c207e690089",
+    "irc": "063c57a7fab853ceba9d74353862decf",
+    "rss": "06b9bac03b0d114a9f35eda7331daf42",
     "thr": "05272d764f8b6780fd2e1cf6d8b66dae",
     "upt": "582b5feccfc18b982e91b9626b5885ac",
     "ver": "0b1719d1c1e26f0a67fda44b010a2c17"

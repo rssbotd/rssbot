@@ -369,15 +369,15 @@ class Fetcher(Runner):
             counter += 1
             if Config.save:
                 Run.log(JSON.dumps(dct))
-            if not silent:
-                txt = Run.display(dct)
-                if not Run.got(txt, feed):
-                    Fleet.announce(txt)
-                    gotcha += 1
-                del txt
+            if silent:
+                continue
+            txt = Run.display(dct)
+            if not Run.got(txt, feed):
+                Fleet.announce(txt)
+                gotcha += 1
+            del txt
         if gotcha:
             feed["_seen"] = feed["_seen"][:counter]
-            logger.debug("seen stripped to %s", counter)
             Disk.write(feed, fnm)
         return counter
 
