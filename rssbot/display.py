@@ -8,7 +8,7 @@ import _thread
 
 
 from .brokers import Broker
-from .handler import Callbacks
+from .handler import Handler
 from .threads import Threads
 from .utility import Event, Queue, RLock
 
@@ -53,12 +53,12 @@ class Display:
         self.raw(text)
 
 
-class Client(Callbacks, Display):
+class Client(Handler, Display):
 
     "display with coupled handler"
 
     def __init__(self):
-        Callbacks.__init__(self)
+        Handler.__init__(self)
         Display.__init__(self)
         Broker.add(self)
 
@@ -114,12 +114,12 @@ class Output(Display):
             _thread.interrupt_main()
 
 
-class Buffered(Callbacks, Output):
+class Buffered(Handler, Output):
 
     "buffered output"
 
     def __init__(self):
-        Callbacks.__init__(self)
+        Handler.__init__(self)
         Output.__init__(self)
         Broker.add(self)
 
@@ -129,12 +129,12 @@ class Buffered(Callbacks, Output):
 
     def start(self, **kwargs):
         "start output loop."
-        Callbacks.start(self, **kwargs)
+        Handler.start(self, **kwargs)
         Output.start(self, **kwargs)
 
     def stop(self):
         "stop output loop."
-        Callbacks.stop(self)
+        Handler.stop(self)
         Output.stop(self)
 
 

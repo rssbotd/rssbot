@@ -9,19 +9,19 @@ CORE = {
     "brokers": "ef820d77aaf883160c4da671312488c6",
     "command": "eb8ec6dac9bca77b912aad8b785ee0c3",
     "configs": "85c108bee1a690a0d38719357584b072",
-    "defines": "3338baff1fcc8b2724ea13e484264351",
-    "display": "a9d272b4e5d91d7bef7a5b8edb431e41",
+    "defines": "cd718908f6474b5149211500dcbb9008",
+    "display": "c066ad64b9f6df8aa21301f2ccc8b241",
     "encoder": "51af17efa43d131b6726426c32c7e124",
-    "handler": "b1e6aa5c1ef9339c849cdcf6f0a60bfc",
+    "handler": "1298c5dcb98449a4968211ba732c5114",
     "message": "9b6bb956dc3180e4a6a126644fcfdf38",
     "objects": "f9a380b60586c012e84ed35b99ed1bbe",
     "package": "2117d894cb09205002a706b41914ccca",
     "parsers": "e0a22bc9e56c75f3330e89b1b742bdf1",
-    "persist": "226325425a6e0ddaf7f1db6741d22d0a",
+    "persist": "98c3bf3521a79860a90865f9181f4f28",
+    "repeats": "8a77ddc7f5af350a64e7a2a2e2d13703",
     "runtime": "6c4c3d81339abec134e170fac8676384",
-    "threads": "7c36d0c7e8a201113b9e0efb095bfd94",
-    "utility": "b6f2c45383a7b5fad92be0c86642b359",
-    "watcher": "4f876a873e3b90aa8ea9cd77bb77d80c"
+    "threads": "1e2ccc0a0dc5d3083410f5bbe929b935",
+    "utility": "b6f2c45383a7b5fad92be0c86642b359"
 }
 
 
@@ -30,7 +30,7 @@ MODULES = {
     "cfg": "33c98c27f54384743d38d889523c6782",
     "fnd": "6960b0d041f1aea229c838a5a39e941e",
     "irc": "063c57a7fab853ceba9d74353862decf",
-    "rss": "06b9bac03b0d114a9f35eda7331daf42",
+    "rss": "f4fb6e4040911c12a17ca046b44145c8",
     "thr": "05272d764f8b6780fd2e1cf6d8b66dae",
     "upt": "582b5feccfc18b982e91b9626b5885ac",
     "ver": "0b1719d1c1e26f0a67fda44b010a2c17"

@@ -7,7 +7,7 @@
 import unittest
 
 
-from rssbot.defines import Callbacks, Commands, Message
+from rssbot.defines import Handler, Commands, Message
 
 
 def cmnd(msg):
@@ -36,7 +36,7 @@ class TestCommands(unittest.TestCase):
 
     def test_command(self):
         "test running a command."
-        clt = Callbacks()
+        clt = Handler()
         Commands.add(cmnd)
         msg = Message()
         msg.text = "cmnd"

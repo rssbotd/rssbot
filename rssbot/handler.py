@@ -4,15 +4,16 @@
 "message handler"
 
 
-import time
+import os
 import _thread
 
 
+from .objects import Methods
 from .threads import Threads
-from .utility import Event, Queue
+from .utility import Event, Queue, RLock
 
 
-class Handler:
+class Loop:
 
     "keep looping"
 
@@ -70,7 +71,7 @@ class Handler:
             _thread.interrupt_main()
 
 
-class Callbacks(Handler):
+class Handler(Loop):
 
     "callback engine"
 
@@ -92,7 +93,7 @@ class Callbacks(Handler):
         self.cbs[kind] = callback
 
 
-class Runner(Handler):
+class Runner(Loop):
 
     "run jobs"
 
@@ -102,71 +103,60 @@ class Runner(Handler):
     def loop(self):
         "loop to handle fetch jobs."
         while self.running.is_set():
-            job = self.queue.get()
-            if job is None:
+            code = self.queue.get()
+            if code is None:
                 break
-            self.run(*job)
+            self.run(*code)
         self.done.set()
 
     def wait(self):
         "skip wait."
 
 
-class Repeater:
+class Runners:
 
-    "repeat at interval"
+    "multiple runners"
 
-    running = Event()
-    stopped = Event()
-    todo = {}
-
-    @classmethod
-    def add(cls, sleeptime, func, *args, **kwargs):
-        "add a repeater."
-        slp = str(sleeptime)
-        if slp not in cls.todo:
-            cls.todo[slp] = []
-        cls.todo[slp].append((func, args, kwargs))
+    lock = RLock()
+    max = os.cpu_count()
+    nrcpu = 1
+    nrlast = 0
+    runners = []
 
     @classmethod
-    def loop(cls):
-        "repeater loop."
-        counter = 0
-        while cls.running.is_set():
-            time.sleep(1.0)
-            counter += 1
-            for sleeptime, arguments in cls.todo.items():
-                slept = int(sleeptime)
-                if counter % slept != 0:
-                    continue
-                for func, args, kwargs in arguments:
-                    Threads.start(func, *args, **kwargs)
-        cls.stopped.set()
+    def add(cls, runner):
+        "add a runner."
+        cls.runners.append(runner)
 
     @classmethod
-    def start(cls):
-        "start callback loop."
-        if cls.running.is_set():
-            return
-        cls.stopped.clear()
-        cls.running.set()
-        Threads.start(cls.loop, name="Repeater")
+    def busy(cls):
+        "see if pool is busy."
+        return all(runner.queue.qsize() for runner in cls.runners)
 
     @classmethod
-    def stop(cls):
-        "stop loop."
-        cls.running.clear()
+    def init(cls, nrs, clz):
+        "initialze a number of runners."
+        cls.nrcpu = nrs
+        for nr in range(nrs):
+            runner = clz()
+            runner.start(name=f"{Methods.clsname(runner)}{nr}")
+            cls.add(runner)
 
     @classmethod
-    def wait(cls):
-        "wait for loop to stop."
-        cls.stopped.wait()
+    def put(cls, *args):
+        "push job to a runner."
+        with cls.lock:
+            if cls.nrlast-1 >= len(cls.runners)-1:
+                cls.nrlast = 0
+            clt = cls.runners[cls.nrlast-1]
+            clt.put(*args)
+            cls.nrlast += 1
 
 
 def __dir__():
     return (
-        'Callbacks',
+        'Loop',
         'Handler',
-        'Repeater',
-        'Runner'
+        'Runner',
+        'Runners',
     )

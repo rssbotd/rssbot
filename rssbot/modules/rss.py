@@ -25,7 +25,7 @@ from threading   import RLock
 
 from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON
 from rssbot.defines import JSONL, Locater, Log, Logging, MD5, Main, Methods
-from rssbot.defines import Paths, Pool, Repeater, Runner, Utils, Watcher
+from rssbot.defines import Paths, Repeater, Runner, Runners, Utils, Watcher
 from rssbot.defines import Workdir
 
 
@@ -250,7 +250,7 @@ class Run:
     def run(cls, silent=False):
         "do a fetch run of all feeds."
         nrs = 0
-        if Pool.busy():
+        if Runners.busy():
             logger.debug("next %s !", Config.sleep)
             return 0
         with cls.lock:
@@ -258,7 +258,7 @@ class Run:
                 if fed.get("skip", False):
                     logger.debug("%s skipped", fed.get("rss"))
                     continue
-                Pool.put((fnm, fed, silent))
+                Runners.put((fnm, fed, silent))
                 nrs += 1
         return nrs
 
@@ -275,7 +275,7 @@ class Run:
             Watcher.add(cls.path, cls.callback)
             Watcher.start(name="Watcher")
         cls.state.load()
-        Pool.init(3, Fetcher)
+        Runners.init(3, Fetcher)
         if not once:
             Repeater.add(Config.sleep, cls.run)
             Repeater.add(3600, cls.clear)

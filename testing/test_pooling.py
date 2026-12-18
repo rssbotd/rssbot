@@ -7,14 +7,14 @@
 import unittest
 
 
-from rssbot.defines import Pool
+from rssbot.defines import Runners
 
 
-class TestPool(unittest.TestCase):
+class TestRunners(unittest.TestCase):
 
     "runner unittests"
 
     def test_construct(self):
         "test runner construction."
-        pool = Pool()
-        self.assertTrue(type(pool), Pool)
+        runners = Runners()
+        self.assertTrue(type(runners), Runners)

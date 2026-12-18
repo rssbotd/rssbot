@@ -8,7 +8,7 @@
 import unittest
 
 
-from rssbot.defines import Callbacks, Message
+from rssbot.defines import Handler, Message
 
 
 buffer = []
@@ -24,7 +24,7 @@ class TestHandler(unittest.TestCase):
 
     "unittest to test the callback engine"
 
-    hdl = Callbacks()
+    hdl = Handler()
 
     def setUp(self):
         "setup engine."
@@ -64,7 +64,7 @@ class TestHandler(unittest.TestCase):
 
     def test_put(self):
         "test push/get from queue."
-        hdl = Callbacks()
+        hdl = Handler()
         msg = Message()
         msg.kind = "hello"
         hdl.put(msg)
@@ -78,7 +78,7 @@ class TestHandler(unittest.TestCase):
 
     def test_start(self):
         "test engine start."
-        hdl = Callbacks()
+        hdl = Handler()
         hdl.start()
         self.assertTrue(hdl.running.is_set())
 
