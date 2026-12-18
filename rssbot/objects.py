@@ -76,7 +76,7 @@ class Dicts:
         if skip is None:
             skip = []
         txt = ""
-        for key in args:
+        for key in sorted(args):
             if key.startswith("_"):
                 continue
             if key in skip:

@@ -30,9 +30,9 @@ def cfg(msg):
             return
     else:
         config = Main
+    if Paths.e(Workdir.path(path)):
+        Methods.update(config, Disk.read(path))
     if not msg.sets:
-        if Paths.e(Workdir.path(path)):
-            Methods.update(config, Disk.read(path))
         msg.reply(
             Dicts.fmt(
                 vars(config),

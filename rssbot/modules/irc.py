@@ -544,7 +544,7 @@ def cb_auth(msg):
 def cb_cap(msg):
     "capabilities callback."
     bot = Broker.get(msg.orig)
-    if "ACK" in msg.arguments):
+    if "ACK" in msg.arguments:
         bot.direct("AUTHENTICATE PLAIN")
     else:
         bot.direct("CAP REQ :sasl")
