@@ -34,7 +34,9 @@ logger = Log(__name__)
 
 def init():
     "initialize rss module."
-    Methods.update(Config, Disk.read(Workdir.cfgdir("rss")))
+    path = Workdir.cfgdir("rss")
+    if Paths.e(path):
+        Methods.update(Config, Disk.read(path))
     Run.start()
     nrs = Locater.count("rss")
     txt = f"{nrs} feeds"
@@ -410,8 +412,7 @@ class Fetching:
             if modi:
                 cls.modified[req.get_full_url()] = modi
             result = str(response.read(), "utf-8", errors='ignore')
-            print(dir(response))
-            logger.debug("%s %s", url, response.code)
+            logger.debug("%s %s %s", url, response.code, response.reason)
             return result
 
     @classmethod
