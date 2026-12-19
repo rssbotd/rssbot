@@ -245,6 +245,7 @@ class Run:
     def log(cls, text):
         "log to file."
         logger.debug(text)
+        return text
 
     @classmethod
     def run(cls, silent=False):
@@ -256,7 +257,7 @@ class Run:
         with cls.lock:
             for fnm, fed in Locater.find("rss"):
                 if fed.get("skip", False):
-                    logger.debug("%s skipped", fed.get("rss"))
+                    logger.debug("%s 600 skip", fed.get("rss"))
                     continue
                 Runners.put((fnm, fed, silent))
                 nrs += 1
@@ -343,10 +344,9 @@ class Fetcher(Runner):
         feed["status"] = error.code or error.errno or error.status
         feed["error"] = str(error.msg or error.reason or "none")
         if self.doskip(error):
-            logger.debug("setting skip on %s", feed.get("rss", "none"))
+            logger.debug("%s 600 skip", feed.get("rss", "none"))
             feed["skip"] = True
             Disk.write(feed, fnm)
-        logger.debug("%s %s %s", url, feed.get("status"), feed.get("error"))
 
     def getfeed(self, fnm, feed):
         "fetch a feed."
@@ -411,9 +411,10 @@ class Fetching:
             modi = response.headers.get('Last-Modified', "")
             if modi:
                 cls.modified[req.get_full_url()] = modi
-            result = str(response.read(), "utf-8", errors='ignore')
-            logger.debug("%s %s %s", url, response.code, response.reason)
-            return result
+            print(dir(response))
+            print(response.headers)
+            logger.debug("%s %s %s", response.url, response.code, response.reason)
+            return str(response.read(), "utf-8", errors='ignore')
 
     @classmethod
     def striphtml(cls, text):

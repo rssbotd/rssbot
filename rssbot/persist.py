@@ -96,15 +96,18 @@ class Disk:
         return False
 
     @classmethod
-    def read(cls, path):
+    def read(cls, path, force=False):
         "read object from path."
         with cls.lock:
             logger.debug("reads %s", path)
-            with open(Workdir.path(path), "r", encoding="utf-8") as fpt:
-                try:
-                    return JSON.load(fpt)
-                except json.JSONDecodeError as ex:
-                    raise DecodeError(Utils.strip(path)) from ex
+            path = Workdir.path(path)
+            if force or cls.mtime(path):
+                with open(path, "r", encoding="utf-8") as fpt:
+                    try:
+                        Cache.sync(path, JSON.load(fpt))
+                    except json.JSONDecodeError as ex:
+                        raise DecodeError(Utils.strip(path)) from ex
+            return Cache.get(path)
 
     @classmethod
     def update(cls, path):
@@ -147,10 +150,7 @@ class Locater:
             selector = {}
         path = Workdir.path(Workdir.long(kind))
         for pth in cls.fns(path):
-            dct = Cache.get(pth)
-            if not dct:
-                dct = Disk.read(pth)
-                Cache.sync(pth, dct)
+            dct = Disk.read(pth)
             if not removed and Dicts.deleted(dct):
                 continue
             if selector and not Dicts.search(dct, selector, matching):

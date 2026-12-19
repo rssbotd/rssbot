@@ -16,7 +16,7 @@ class Format(Formatter):
     "logging format"
 
     disable = False
-    size = 7
+    size = 3
 
     def format(self, record):
         "logging formatter."
