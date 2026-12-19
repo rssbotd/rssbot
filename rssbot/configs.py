@@ -31,6 +31,7 @@ class Main(metaclass=Config):
     otxt = ""
     path = ""
     readline = False
+    wait = False
 
 
 class Cfg(metaclass=Config):
