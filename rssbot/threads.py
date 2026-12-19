@@ -66,22 +66,6 @@ class Task(Thread):
             Errors.throw(ex)
 
 
-class Errors:
-
-    "error management"
-
-    @classmethod
-    def format(cls, exc):
-        "format an exception."
-        return traceback.format_exception(type(exc), exc, exc.__traceback__)
-
-    @classmethod
-    def throw(cls, exc):
-        "log the exception and interrupt main loop."
-        logger.exception(exc)
-        _thread.interrupt_main()
-
-
 class Threads:
 
     "start a task"
@@ -99,6 +83,22 @@ class Threads:
                     return task
                 except RuntimeError:
                     time.sleep(0.1)
+
+
+class Errors:
+
+    "error management"
+
+    @classmethod
+    def format(cls, exc):
+        "format an exception."
+        return traceback.format_exception(type(exc), exc, exc.__traceback__)
+
+    @classmethod
+    def throw(cls, exc):
+        "log the exception and interrupt main loop."
+        logger.exception(exc)
+        _thread.interrupt_main()
 
 
 def __dir__():

@@ -1,21 +1,19 @@
 # This file is placed in the Public Domain.
 
 
-"handling client events"
+"output to screen"
 
 
 import _thread
 
 
-from .brokers import Broker
-from .handler import Handler
 from .threads import Threads
 from .utility import Event, Queue, RLock
 
 
 class Display:
 
-    "unit of display"
+    "displa unit"
 
     block = Event()
     last = ""
@@ -51,20 +49,6 @@ class Display:
         "say text in channel."
         self.last = channel
         self.raw(text)
-
-
-class Client(Handler, Display):
-
-    "display with coupled handler"
-
-    def __init__(self):
-        Handler.__init__(self)
-        Display.__init__(self)
-        Broker.add(self)
-
-    def raw(self, text):
-        "raw output."
-        raise NotImplementedError
 
 
 class Output(Display):
@@ -114,34 +98,8 @@ class Output(Display):
             _thread.interrupt_main()
 
 
-class Buffered(Handler, Output):
-
-    "buffered output"
-
-    def __init__(self):
-        Handler.__init__(self)
-        Output.__init__(self)
-        Broker.add(self)
-
-    def raw(self, text):
-        "raw output."
-        raise NotImplementedError
-
-    def start(self, **kwargs):
-        "start output loop."
-        Handler.start(self, **kwargs)
-        Output.start(self, **kwargs)
-
-    def stop(self):
-        "stop output loop."
-        Handler.stop(self)
-        Output.stop(self)
-
-
 def __dir__():
     return (
-        'Buffered',
-        'Client',
         'Display',
         'Output'
     )

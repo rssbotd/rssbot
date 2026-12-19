@@ -10,13 +10,15 @@ import _thread
 
 
 from .brokers import Broker
+from .clients import Client
 from .configs import Main
-from .display import Client
+from .loggers import Log, Logging
 from .objects import Methods
 from .package import Mods
 from .persist import Workdir
+from .sources import MD5
 from .threads import Threads
-from .utility import MD5, Event, Log, Logging, Utils
+from .utility import Event, Utils
 
 
 logger = Log(__name__)
