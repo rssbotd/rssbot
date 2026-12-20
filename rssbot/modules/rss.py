@@ -66,11 +66,11 @@ class Dump(Data):
     def __init__(self):
         super().__init__()
         self.fnm = ""
-        self._lock = RLock()
+        self.__lock__ = RLock()
 
     def dump(self):
         "dump state to disk."
-        with self._lock:
+        with self.__lock__:
             if not self.fnm:
                 self.fnm, _x = Locater.first(Methods.fqn(self))
             if not self.fnm:
@@ -79,7 +79,7 @@ class Dump(Data):
 
     def load(self):
         "load from disk."
-        with self._lock:
+        with self.__lock__:
             _path, dct = Locater.first(Methods.fqn(self))
             if dct:
                 Methods.update(self, dct)
@@ -91,6 +91,7 @@ class Error(Data):
 
     def __init__(self):
         super().__init__()
+        self.error = ""
         self.status = 600
         self.type = ""
 
@@ -105,6 +106,13 @@ class State(Dump):
     "rss state"
 
     index = 0
+
+
+class Times(Dump):
+
+    "last modified"
+
+    modified = {}
 
 
 class Rss(Data):
@@ -141,6 +149,7 @@ class Run:
     file = None
     lock = RLock()
     state = State()
+    times = Times()
     index = 0
 
     nameskip = (
@@ -250,10 +259,11 @@ class Run:
     @classmethod
     def run(cls, silent=False):
         "do a fetch run of all feeds."
-        nrs = 0
         if Runners.busy():
             logger.debug("next %s !", Config.sleep)
             return 0
+        nrs = 0
+        waiting = []
         with cls.lock:
             for fnm, fed in Locater.find("rss"):
                 if fed.get("skip", False):
@@ -276,11 +286,13 @@ class Run:
             Watcher.add(cls.path, cls.callback)
             Watcher.start(name="Watcher")
         cls.state.load()
+        cls.times.load()
         Runners.init(3, Fetcher)
         if not once:
             Repeater.add(Config.sleep, cls.run)
             Repeater.add(3600, cls.clear)
             Repeater.add(60, gc.collect, 2)
+            Repeater.add(60, cls.times.dump)
             Repeater.start()
 
     @classmethod
@@ -328,25 +340,32 @@ class Fetcher(Runner):
 
     def fetch(self, fnm, feed):
         "fetch a feed."
-        url = feed.get("rss", None)
-        if not url or not url.startswith("http"):
+        fed = Feed()
+        Methods.update(fed, feed)
+        if not fed.rss or not fed.rss.startswith("http"):
             return
         error = Error()
         errr = None
+        result = None
         try:
-            return Fetching.geturl(url)
+            result = Fetching.geturl(fed.rss)
+            error.status = 200
         except (ConnectionResetError, RemoteDisconnected, TimeoutError) as ex:
             errr = ex
         except (SSLError, HTTPError, URLError) as ex:
             errr = ex
-        Methods.update(error, vars(errr))
+        if errr:
+            Methods.update(error, vars(errr))
         error.type = str(type(errr))
-        feed["status"] = error.code or error.errno or error.status
-        feed["error"] = str(error.msg or error.reason or "none")
+        fed.status = error.code or error.errno or error.status
+        fed.error = str(error.msg or error.reason or "OK")
         if self.doskip(error):
-            logger.debug("%s 600 skip", feed.get("rss", "none"))
-            feed["skip"] = True
-            Disk.write(feed, fnm)
+            logger.debug("%s 600 skip", fed.rss)
+            fed.skip = True
+            Disk.write(vars(fed), fnm)
+        else:
+            logger.debug("%s %s %s", fed.rss, fed.status, fed.error)
+        return result
 
     def getfeed(self, fnm, feed):
         "fetch a feed."
@@ -404,16 +423,13 @@ class Fetching:
         url = urlunparse(urlparse(url))
         req = Request(str(url))
         req.add_header("User-Agent", cls.useragent(f"{Main.name.upper()} {MD5.coremd5}"))
-        since = cls.modified.get(url, "")
+        since = Times.modified.get(url, "")
         if since:
             req.add_header('If-Modified-Since', since)
         with urlopen(req, timeout=10) as response:  # nosec
             modi = response.headers.get('Last-Modified', "")
             if modi:
-                cls.modified[req.get_full_url()] = modi
-            print(dir(response))
-            print(response.headers)
-            logger.debug("%s %s %s", response.url, response.code, response.reason)
+                Times.modified[req.get_full_url()] = modi
             return str(response.read(), "utf-8", errors='ignore')
 
     @classmethod

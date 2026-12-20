@@ -17,14 +17,6 @@ from queue     import Queue
 from threading import Event, RLock, Thread
 
 
-from logging.handlers import TimedRotatingFileHandler
-from logging          import basicConfig, Formatter, StreamHandler
-from logging          import getLogger as Log
-
-
-logger = Log(__name__)
-
-
 class Paths:
 
     "os.path"
@@ -103,15 +95,11 @@ class Utils:
 def __dir__():
     return (
         'Event',
-        'Format',
-        'Log',
-        'Logging',
         'Path',
         'Paths',
         'Queue',
         'RLock',
         'Thread',
-        'Time',
         'Utils',
         'datetime'
     )

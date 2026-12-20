@@ -12,9 +12,10 @@ import types
 
 from .configs import Main
 from .encoder import JSON
+from .loggers import Log
 from .objects import Dicts, Methods
-from .threads import Threads
-from .utility import Event, Log, Path, Paths, RLock, Utils, datetime
+from .threads import Task, Threads
+from .utility import Event, Path, Paths, RLock, Utils, datetime
 
 
 logger = Log(__name__)
@@ -150,6 +151,8 @@ class Locater:
             selector = {}
         path = Workdir.path(Workdir.long(kind))
         for pth in cls.fns(path):
+            if Task.block.is_set():
+                break
             dct = Disk.read(pth)
             if not removed and Dicts.deleted(dct):
                 continue

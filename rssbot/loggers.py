@@ -1,6 +1,4 @@
 # This file is placed in the Public Domain.
-# pylint: disable=unused-import
-# ruff: noqa: F401
 
 
 "logging"
@@ -9,6 +7,9 @@
 from logging.handlers import TimedRotatingFileHandler
 from logging          import basicConfig, Formatter, StreamHandler
 from logging          import getLogger as Log
+
+
+logger = Log(__name__)
 
 
 class Format(Formatter):

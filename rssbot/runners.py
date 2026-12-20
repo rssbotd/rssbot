@@ -22,10 +22,10 @@ class Runner(Handler):
     def loop(self):
         "loop to handle fetch jobs."
         while self.running.is_set():
-            code = self.queue.get()
-            if code is None:
+            job = self.queue.get()
+            if job is None:
                 break
-            self.run(*code)
+            self.run(*job)
         self.done.set()
 
     def wait(self):
@@ -74,8 +74,5 @@ class Runners:
 
 def __dir__():
     return (
-        'Loop',
-        'Handler',
-        'Runner',
         'Runners',
     )

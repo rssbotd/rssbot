@@ -41,7 +41,7 @@ class Handler:
         self.done.set()
 
     def poll(self):
-        "create msg and put it on the queue."
+        "create arguments and put them on the queue."
 
     def put(self, msg):
         "put msg on queue."

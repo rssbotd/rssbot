@@ -68,8 +68,8 @@ class TestHandler(unittest.TestCase):
         msg = Message()
         msg.kind = "hello"
         hdl.put(msg)
-        message = hdl.queue.get()
-        self.assertTrue(message is msg)
+        args = hdl.queue.get()
+        self.assertTrue(args[0] is msg)
 
     def test_register(self):
         "test callback register."

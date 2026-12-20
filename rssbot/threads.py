@@ -9,8 +9,9 @@ import traceback
 import _thread
 
 
+from .loggers import Log
 from .objects import Methods
-from .utility import Event, Log, Queue, RLock, Thread
+from .utility import Event, Queue, RLock, Thread
 
 
 logger = Log(__name__)
@@ -56,12 +57,14 @@ class Task(Thread):
 
     def run(self):
         "run function."
-        func, args = self.queue.get()
         if self.block.is_set():
             return
+        func, args = self.queue.get()
         try:
             self.result = func(*args)
         except Exception as ex:
+            if self.block.is_set():
+                return
             self.block.set()
             Errors.throw(ex)
 
