@@ -16,7 +16,6 @@ class Display:
     "displa unit"
 
     block = Event()
-    last = ""
 
     def __init__(self):
         self.olock = RLock()
@@ -47,7 +46,6 @@ class Display:
 
     def say(self, channel, text):
         "say text in channel."
-        #self.last = channel
         self.raw(text)
 
 

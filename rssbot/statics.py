@@ -11,7 +11,7 @@ CORE = {
     "command": "eb8ec6dac9bca77b912aad8b785ee0c3",
     "configs": "2df9d830a0690c8bd67d2835de877a99",
     "defines": "cfe9cbb44c4d736a563fd8a87610078a",
-    "display": "821ab6f464e758d8a54dc67c988cc938",
+    "display": "4ce0f8f8db577b8dcf41720acc660d3f",
     "encoder": "51af17efa43d131b6726426c32c7e124",
     "engines": "9ee9ab33fe4bb65cf4ec7a9cefb44405",
     "handler": "4234ad0a7b3962ca07de1b064333f0f3",
