@@ -75,6 +75,7 @@ class Dump(Data):
                 self.fnm, _x = Locater.first(Methods.fqn(self))
             if not self.fnm:
                 self.fnm = Disk.ident(self)
+
             Disk.write(vars(self), self.fnm)
 
     def load(self):
@@ -82,7 +83,7 @@ class Dump(Data):
         with self.__lock__:
             _path, dct = Locater.first(Methods.fqn(self))
             if dct:
-                Methods.update(self, dct)
+                Methods.update(self, Dicts.skip(dct))
 
 
 class Error(Data):
@@ -106,13 +107,6 @@ class State(Dump):
     "rss state"
 
     index = 0
-
-
-class Times(Dump):
-
-    "last modified"
-
-    modified = {}
 
 
 class Rss(Data):
@@ -149,7 +143,6 @@ class Run:
     file = None
     lock = RLock()
     state = State()
-    times = Times()
     index = 0
 
     nameskip = (
@@ -267,7 +260,6 @@ class Run:
         with cls.lock:
             for fnm, fed in Locater.find("rss"):
                 if fed.get("skip", False):
-                    logger.debug("%s 600 skip", fed.get("rss"))
                     continue
                 Runners.put((fnm, fed, silent))
                 nrs += 1
@@ -286,13 +278,11 @@ class Run:
             Watcher.add(cls.path, cls.callback)
             Watcher.start(name="Watcher")
         cls.state.load()
-        cls.times.load()
         Runners.init(3, Fetcher)
         if not once:
             Repeater.add(Config.sleep, cls.run)
             Repeater.add(3600, cls.clear)
             Repeater.add(60, gc.collect, 2)
-            Repeater.add(60, cls.times.dump)
             Repeater.start()
 
     @classmethod
@@ -340,32 +330,25 @@ class Fetcher(Runner):
 
     def fetch(self, fnm, feed):
         "fetch a feed."
-        fed = Feed()
-        Methods.update(fed, feed)
-        if not fed.rss or not fed.rss.startswith("http"):
+        if not feed.get("rss") or not feed.get("rss", "").startswith("http"):
             return
         error = Error()
         errr = None
         result = None
         try:
-            result = Fetching.geturl(fed.rss)
-            error.status = 200
+            return Fetching.geturl(feed.get("rss"))
         except (ConnectionResetError, RemoteDisconnected, TimeoutError) as ex:
             errr = ex
         except (SSLError, HTTPError, URLError) as ex:
             errr = ex
-        if errr:
-            Methods.update(error, vars(errr))
+        Methods.update(error, vars(errr))
         error.type = str(type(errr))
-        fed.status = error.code or error.errno or error.status
-        fed.error = str(error.msg or error.reason or "OK")
+        feed["status"] = error.code or error.errno or error.status
+        feed["error"] = str(error.msg or error.reason or "")
+        logger.debug("%s %s %s", feed.get("rss"), feed.get("status"), feed.get("error"))
         if self.doskip(error):
-            logger.debug("%s 600 skip", fed.rss)
-            fed.skip = True
-            Disk.write(vars(fed), fnm)
-        else:
-            logger.debug("%s %s %s", fed.rss, fed.status, fed.error)
-        return result
+            feed["skip"] = True
+            Disk.write(feed, fnm)
 
     def getfeed(self, fnm, feed):
         "fetch a feed."
@@ -423,14 +406,16 @@ class Fetching:
         url = urlunparse(urlparse(url))
         req = Request(str(url))
         req.add_header("User-Agent", cls.useragent(f"{Main.name.upper()} {MD5.coremd5}"))
-        since = Times.modified.get(url, "")
+        since = cls.modified.get(url, "")
         if since:
             req.add_header('If-Modified-Since', since)
         with urlopen(req, timeout=10) as response:  # nosec
             modi = response.headers.get('Last-Modified', "")
             if modi:
-                Times.modified[req.get_full_url()] = modi
-            return str(response.read(), "utf-8", errors='ignore')
+                cls.modified[req.get_full_url()] = modi
+            result = str(response.read(), "utf-8", errors='ignore')
+            logger.debug("%s %s %s", req.get_full_url(), response.code, response.reason)
+            return result
 
     @classmethod
     def striphtml(cls, text):
