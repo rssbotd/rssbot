@@ -179,7 +179,7 @@ class Kernel(Boot, Daemon):
             old = None
         try:
             cls.wrapped(func, *args)
-        except (KeyboardInterrupt, EOFError) as ex:
+        except (KeyboardInterrupt, EOFError):
             pass
         if old and old[0]:
             termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, old)
@@ -196,10 +196,10 @@ class Console(Client):
         self.register("command", Commands.command)
         self.silent = True
 
-    def handle(self, *args):
+    def handle(self, msg):
         "wait for result."
-        super().handle(*args)
-        args[0].wait()
+        super().handle(msg)
+        msg.wait()
 
     def poll(self):
         "return msg."

@@ -20,6 +20,11 @@ class Config(type):
         return str(Methods.skip(cls))
 
 
+class Cfg(metaclass=Config):
+
+    "inheritable config"
+
+
 class Main(metaclass=Config):
 
     "main config"
@@ -32,11 +37,6 @@ class Main(metaclass=Config):
     path = ""
     readline = False
     wait = False
-
-
-class Cfg(metaclass=Config):
-
-    "inheritable config"
 
 
 def __dir__():

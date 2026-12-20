@@ -47,7 +47,7 @@ class Display:
 
     def say(self, channel, text):
         "say text in channel."
-        self.last = channel
+        #self.last = channel
         self.raw(text)
 
 

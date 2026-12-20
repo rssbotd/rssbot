@@ -16,9 +16,8 @@ class Engine(Handler):
         super().__init__()
         self.cbs = {}
 
-    def handle(self, *args):
+    def handle(self, msg):
         "run callback function with msg."
-        msg = args[0]
         func = self.cbs.get(msg.kind, None)
         if not func:
             msg.ready()

@@ -256,7 +256,6 @@ class Run:
             logger.debug("next %s !", Config.sleep)
             return 0
         nrs = 0
-        waiting = []
         with cls.lock:
             for fnm, fed in Locater.find("rss"):
                 if fed.get("skip", False):
@@ -334,7 +333,6 @@ class Fetcher(Runner):
             return
         error = Error()
         errr = None
-        result = None
         try:
             return Fetching.geturl(feed.get("rss"))
         except (ConnectionResetError, RemoteDisconnected, TimeoutError) as ex:
