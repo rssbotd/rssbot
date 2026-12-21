@@ -8,7 +8,7 @@
 import unittest
 
 
-from rssbot.defines import Dicts, Disk, Main, Locater, Paths, Workdir
+from rssbot.defines import Dicts, Disk, Main, Locater, Paths, State, Workdir
 from rssbot.persist import Cache
 
 
@@ -56,6 +56,31 @@ class TestDisk(unittest.TestCase):
         path = Paths.j("config", "main")
         Disk.write(Dicts.skip(vars(Main)), path)
         self.assertTrue(Paths.e(Workdir.path(path)))
+
+
+class TestState(unittest.TestCase):
+
+    "state tests"
+    
+    def test_construct(self):
+        "test state contruction."
+        state = State()
+        self.assertTrue(type(state), State)
+
+    def test_dump(self):
+        state = State()
+        state.test = "testing"
+        state.dump()
+        obj = Disk.read(state.fnm)
+        self.assertEqual(obj.get("test", ""), "testing")
+
+    def test_load(self):
+        state = State()
+        state.test = "testing"
+        state.dump()
+        state.test = "nope"
+        state.load()
+        self.assertEqual(state.test, "testing")
 
 
 class TestLocater(unittest.TestCase):

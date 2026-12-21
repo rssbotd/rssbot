@@ -13,7 +13,7 @@ import types
 from .configs import Main
 from .encoder import JSON
 from .loggers import Log
-from .objects import Dicts, Methods
+from .objects import Data, Dicts, Methods
 from .threads import Task, Threads
 from .utility import Event, Path, Paths, RLock, Utils, datetime
 
@@ -100,20 +100,22 @@ class Disk:
     def read(cls, path, force=False):
         "read object from path."
         with cls.lock:
-            logger.debug("reads %s", path)
             path = Workdir.path(path)
             if force or cls.mtime(path):
+                logger.debug("reads %s", path)
                 with open(path, "r", encoding="utf-8") as fpt:
                     try:
                         Cache.sync(path, JSON.load(fpt))
                     except json.JSONDecodeError as ex:
                         raise DecodeError(Utils.strip(path)) from ex
+            else:
+                logger.debug("cache %s", path)
             return Cache.get(path)
 
     @classmethod
     def update(cls, path):
         "update cache with file."
-        Cache.sync(path, Disk.read(path))
+        Cache.sync(path, Disk.read(path, True))
 
     @classmethod
     def write(cls, dct,  path):
@@ -231,12 +233,39 @@ class Locater:
         return path.rsplit('store', maxsplit=1)[-1][1:]
 
 
+class State(Data):
+
+    "state of wisdom"
+
+    def __init__(self):
+        super().__init__()
+        self.fnm = ""
+        self.__lock__ = RLock()
+
+    def dump(self):
+        "dump state to disk."
+        with self.__lock__:
+            if not self.fnm:
+                self.fnm, _x = Locater.first(Methods.fqn(self))
+            if not self.fnm:
+                self.fnm = Disk.ident(self)
+            Disk.write(Methods.skip(self), self.fnm)
+
+    def load(self):
+        "load from disk."
+        with self.__lock__:
+            _path, dct = Locater.first(Methods.fqn(self))
+            if dct:
+                Methods.update(self, Dicts.skip(dct))
+
+
 class Watcher:
 
     "look, there is change"
 
     cbs = {}
-    sleep  = 10.0
+    objs = {}
+    sleep  = 1.0
     running = Event()
     stopped = Event()
     times = {}
@@ -244,30 +273,23 @@ class Watcher:
     @classmethod
     def add(cls, path, callback):
         "add callback."
-        if not Paths.e(path):
+        pth = Workdir.path(path)
+        if not Paths.e(pth):
             return
-        cls.cbs[path] = callback
-
-    @classmethod
-    def init(cls, times=None):
-        "read timestamps."
-        if times is None:
-            times= {}
-        for path in cls.cbs:
-            if not Paths.e(path):
-                continue
-            cls.times[path] = times.get(path, os.stat(path).st_mtime)
+        cls.cbs[pth] = callback
+        cls.times[pth] = os.stat(pth).st_mtime
 
     @classmethod
     def loop(cls):
         "loop select."
         while cls.running.is_set():
-            for path, callback in cls.cbs.items():
-                if not Paths.e(path):
-                    continue
+            for path, obj in cls.cbs.items():
                 mtime = os.stat(path).st_mtime
                 if mtime > cls.times[path]:
-                    callback(path)
+                    if isinstance(obj, (types.FunctionType, types.MethodType)):
+                        obj(path)
+                    else:
+                        Methods.update(obj, Disk.read(path, True))
                 cls.times[path] = mtime
             time.sleep(cls.sleep)
         cls.stopped.set()
@@ -387,6 +409,7 @@ def __dir__():
     return (
         'Disk',
         'Locater',
+        'State',
         'Watcher',
         'Workdir'
     )

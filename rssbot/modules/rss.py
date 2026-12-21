@@ -10,6 +10,7 @@ import logging.handlers
 import os
 import pathlib
 import re
+import time
 import urllib.parse
 
 
@@ -23,10 +24,11 @@ from ssl         import SSLError
 from threading   import RLock
 
 
-from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON
-from rssbot.defines import JSONL, Locater, Log, Logging, MD5, Main, Methods
-from rssbot.defines import Paths, Repeater, Runner, Runners, Utils, Watcher
-from rssbot.defines import Workdir
+from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON, JSONL
+from rssbot.defines import Locater, Log, Logging, MD5, Main, Methods
+from rssbot.defines import Paths, Repeater, Runner, Runners, State, Threads
+from rssbot.defines import Utils, Watcher, Workdir
+from rssbot.utility import Event
 
 
 logger = Log(__name__)
@@ -43,7 +45,7 @@ def init():
     if nrs == 1:
         txt = txt[:-1]
     logger.info(txt)
-    Watcher.add("config/rss", Disk.update)
+    Watcher.add("config/rss", Config)
 
 
 def shutdown():
@@ -59,42 +61,9 @@ class Config(Cfg):
     save = False
 
 
-class Dump(Data):
-
-    "state of wisdom"
-
-    def __init__(self):
-        super().__init__()
-        self.fnm = ""
-        self.__lock__ = RLock()
-
-    def dump(self):
-        "dump state to disk."
-        with self.__lock__:
-            if not self.fnm:
-                self.fnm, _x = Locater.first(Methods.fqn(self))
-            if not self.fnm:
-                self.fnm = Disk.ident(self)
-
-            Disk.write(vars(self), self.fnm)
-
-    def load(self):
-        "load from disk."
-        with self.__lock__:
-            _path, dct = Locater.first(Methods.fqn(self))
-            if dct:
-                Methods.update(self, Dicts.skip(dct))
-
-
 class Error(Data):
 
     "error and it's type"
-
-    def __init__(self):
-        super().__init__()
-        self.error = ""
-        self.status = 600
-        self.type = ""
 
 
 class Feed(Data):
@@ -102,11 +71,16 @@ class Feed(Data):
     "feed data"
 
 
-class State(Dump):
+class Index(State):
 
     "rss state"
 
     index = 0
+
+
+class Modified(State, Data):
+
+    "modification times"
 
 
 class Rss(Data):
@@ -142,8 +116,10 @@ class Run:
     path = ""
     file = None
     lock = RLock()
-    state = State()
-    index = 0
+    index = Index()
+    indexed = 0
+    running = Event()
+    runs = 0
 
     nameskip = (
         'blog',
@@ -159,7 +135,7 @@ class Run:
         if cls.file is None:
             return
         with cls.lock:
-            cls.file.seek(cls.state.index, 0)
+            cls.file.seek(cls.index.index, 0)
             while True:
                 line = cls.file.readline()
                 if not line:
@@ -169,7 +145,7 @@ class Run:
                 txt = cls.display(vars(feed))
                 if not Run.got(txt, feed):
                     Fleet.announce(txt)
-            cls.state.index = cls.file.tell()
+            cls.index.index = cls.file.tell()
 
     @classmethod
     def clear(cls):
@@ -252,17 +228,24 @@ class Run:
     @classmethod
     def run(cls, silent=False):
         "do a fetch run of all feeds."
-        if Runners.busy():
-            logger.debug("next %s !", Config.sleep)
-            return 0
-        nrs = 0
-        with cls.lock:
-            for fnm, fed in Locater.find("rss"):
-                if fed.get("skip", False):
-                    continue
-                Runners.put((fnm, fed, silent))
-                nrs += 1
-        return nrs
+        while cls.running.is_set():
+            if Runners.busy():
+                logger.debug("next %s !", Config.sleep)
+                time.sleep(5.0)
+                continue
+            cls.runs += 1
+            if cls.runs > 1:
+                Fetching.modified.dump()
+            time.sleep(Config.sleep)
+            if not cls.running.is_set():
+                break
+            nrs = 0
+            with cls.lock:
+                for fnm, fed in Locater.find("rss"):
+                    if fed.get("skip", False):
+                        continue
+                    Runners.put((fnm, fed, silent))
+                    nrs += 1
 
     @classmethod
     def start(cls, once=False):
@@ -276,25 +259,27 @@ class Run:
             cls.enable(cls.path)
             Watcher.add(cls.path, cls.callback)
             Watcher.start(name="Watcher")
-        cls.state.load()
+        cls.index.load()
+        Fetching.modified.load()
         Runners.init(3, Fetcher)
         if not once:
-            Repeater.add(Config.sleep, cls.run)
             Repeater.add(3600, cls.clear)
             Repeater.add(60, gc.collect, 2)
             Repeater.start()
+            cls.running.set()
+            Threads.start(cls.run, name="RSS")
 
     @classmethod
     def stop(cls):
         "shutdown."
-        Watcher.stop()
+        cls.running.clear()
 
     @classmethod
     def sync(cls):
         "sync state to disk."
-        if cls.index > cls.state.index:
-            cls.state.index = cls.index
-            cls.state.dump()
+        if cls.indexed > cls.index.index:
+            cls.index.index = cls.indexed
+            cls.index.dump()
 
 
 class Fetcher(Runner):
@@ -331,22 +316,30 @@ class Fetcher(Runner):
         "fetch a feed."
         if not feed.get("rss") or not feed.get("rss", "").startswith("http"):
             return
-        error = Error()
-        errr = None
         try:
             return Fetching.geturl(feed.get("rss"))
-        except (ConnectionResetError, RemoteDisconnected, TimeoutError) as ex:
-            errr = ex
-        except (SSLError, HTTPError, URLError) as ex:
-            errr = ex
-        Methods.update(error, vars(errr))
-        error.type = str(type(errr))
-        feed["status"] = error.code or error.errno or error.status
-        feed["error"] = str(error.msg or error.reason or "")
-        logger.debug("%s %s %s", feed.get("rss"), feed.get("status"), feed.get("error"))
-        if self.doskip(error):
-            feed["skip"] = True
-            Disk.write(feed, fnm)
+        except (
+            ConnectionResetError,
+            RemoteDisconnected,
+            TimeoutError,
+            SSLError,
+            HTTPError,
+            URLError
+        ) as ex:
+            error = Error()
+            Methods.update(error, Methods.skip(ex))
+            feed["status"] = error.code or error.errno or error.status
+            feed["error"] = str(error.msg or error.reason or "")
+            if self.doskip(error):
+                feed["skip"] = True
+                Disk.write(feed, fnm)
+            logger.debug(
+                "%s %s %s %s",
+                feed.get("rss"),
+                feed.get("status"),
+                feed.get("error"),
+                (feed.get("skip") and "SKIP") or ""
+            )
 
     def getfeed(self, fnm, feed):
         "fetch a feed."
@@ -386,7 +379,7 @@ class Fetching:
 
     "fetch urls"
 
-    modified = {}
+    modified = Modified()
 
     @classmethod
     def cdata(cls, line):
@@ -404,13 +397,13 @@ class Fetching:
         url = urlunparse(urlparse(url))
         req = Request(str(url))
         req.add_header("User-Agent", cls.useragent(f"{Main.name.upper()} {MD5.coremd5}"))
-        since = cls.modified.get(url, "")
+        since = getattr(cls.modified, url, "")
         if since:
             req.add_header('If-Modified-Since', since)
         with urlopen(req, timeout=10) as response:  # nosec
             modi = response.headers.get('Last-Modified', "")
             if modi:
-                cls.modified[req.get_full_url()] = modi
+                setattr(cls.modified, req.get_full_url(), modi)
             result = str(response.read(), "utf-8", errors='ignore')
             logger.debug("%s %s %s", req.get_full_url(), response.code, response.reason)
             return result

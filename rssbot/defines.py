@@ -18,7 +18,7 @@ from .message import Command, Message
 from .objects import Data, Dicts, Methods, Object
 from .package import Mods
 from .parsers import Parser
-from .persist import Disk, Locater, Watcher, Workdir
+from .persist import Disk, Locater, State, Watcher, Workdir
 from .repeats import Repeater
 from .runners import Runner, Runners
 from .sources import MD5
@@ -62,6 +62,7 @@ __all__ = (
     'Repeater',
     'Runner',
     'Runners',
+    'State',
     'Task',
     'Threads',
     'Time',
