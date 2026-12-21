@@ -229,10 +229,6 @@ class Run:
     def run(cls, silent=False):
         "do a fetch run of all feeds."
         while cls.running.is_set():
-            if Runners.busy():
-                logger.debug("next %s !", Config.sleep)
-                time.sleep(5.0)
-                continue
             cls.runs += 1
             if cls.runs > 1:
                 Fetching.modified.dump()
