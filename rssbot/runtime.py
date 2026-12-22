@@ -129,7 +129,7 @@ class Kernel(Boot, Daemon):
         if not force and not Main.verbose:
             return
         tmr = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
-        print(f"{Main.name.upper()} {MD5.coremd5} {tmr} {Main.level.upper() or 'INFO'} {Methods.uppers(Main)}")
+        print(f"{Main.name.upper()} {MD5.coremd5} {tmr} #{os.cpu_count()} {Main.level.upper() or 'INFO'} {Methods.uppers(Main)}")
         sys.stdout.flush()
 
     @classmethod

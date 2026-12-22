@@ -10,7 +10,6 @@ import logging.handlers
 import os
 import pathlib
 import re
-import time
 import urllib.parse
 
 
@@ -57,6 +56,7 @@ class Config(Cfg):
 
     "configuration"
 
+    nrcpu = 1
     sleep = 60
     save = False
 
@@ -228,20 +228,19 @@ class Run:
     @classmethod
     def run(cls, silent=False):
         "do a fetch run of all feeds."
-        while cls.running.is_set():
-            cls.runs += 1
-            if cls.runs > 1:
-                Fetching.modified.dump()
-            time.sleep(Config.sleep)
-            if not cls.running.is_set():
-                break
-            nrs = 0
-            with cls.lock:
-                for fnm, fed in Locater.find("rss"):
-                    if fed.get("skip", False):
-                        continue
-                    Runners.put((fnm, fed, silent))
-                    nrs += 1
+        if not Runners.notbusy():
+            logger.debug("next!")
+            return 0
+        gc.collect(0)
+        cls.runs += 1
+        nrs = 0
+        with cls.lock:
+            for fnm, fed in Locater.find("rss"):
+                if fed.get("skip", False):
+                    continue
+                Runners.put(Fetcher, fnm, fed, silent)
+                nrs += 1
+        return nrs
 
     @classmethod
     def start(cls, once=False):
@@ -257,13 +256,12 @@ class Run:
             Watcher.start(name="Watcher")
         cls.index.load()
         Fetching.modified.load()
-        Runners.init(3, Fetcher)
         if not once:
+            Repeater.add(60, Fetching.modified.dump)
+            Repeater.add(60, cls.run)
             Repeater.add(3600, cls.clear)
-            Repeater.add(60, gc.collect, 2)
             Repeater.start()
             cls.running.set()
-            Threads.start(cls.run, name="RSS")
 
     @classmethod
     def stop(cls):
