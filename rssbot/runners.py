@@ -5,6 +5,7 @@
 
 
 import os
+import time
 
 
 from .handler import Handler
@@ -56,7 +57,10 @@ class Runners:
     @classmethod
     def busy(cls):
         "see if pool is busy."
-        return all(runner.queue.qsize() for runner in cls.runners)
+        for runner in cls.runners:
+            if not runner.queue.qsize():
+                return False
+        return True
 
     @classmethod
     def clean(cls):
@@ -77,19 +81,19 @@ class Runners:
     def first(cls):
         "return first idle runner."
         with cls.lock:
-            for runner in cls.runners:
-                if runner.queue.qsize() == 0:
-                    return runner
+            cls.nrlast += 1
             if cls.nrlast-1 >= len(cls.runners)-1:
                 cls.nrlast = 0
-            cls.nrlast += 1
             return cls.runners[cls.nrlast-1]
 
     @classmethod
     def notbusy(cls):
         "see if pool is busy."
         with cls.lock:
-            return all(runner.queue.qsize() == 0 for runner in cls.runners)
+            for runner in cls.runners:
+                if runner.queue.qsize() == 0:
+                    return False
+            return True
 
     @classmethod
     def init(cls, nrs, clz):
@@ -98,16 +102,14 @@ class Runners:
         for _x in range(nrs):
             nr = len(cls.runners)
             runner = clz()
-            runner.start(name=f"{Methods.clsname(runner)}{nr}")
+            runner.start(name=f"{Methods.clsname(runner)}{cls.nrlast}")
             cls.add(runner)
 
     @classmethod
     def put(cls, *args):
         "push job to a runner."
         with cls.lock:
-            if len(cls.runners) >= cls.max:
-                cls.clean()
-            else:
+            if len(cls.runners) < cls.max:
                 cls.init(1, args[0])
             runner = cls.first()
             runner.put(*args[1:])

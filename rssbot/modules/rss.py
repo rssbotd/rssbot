@@ -258,6 +258,7 @@ class Run:
         Fetching.modified.load()
         if not once:
             Repeater.add(60, Fetching.modified.dump)
+            Repeater.add(60, Runners.clean)
             Repeater.add(60, cls.run)
             Repeater.add(3600, cls.clear)
             Repeater.start()
@@ -394,7 +395,7 @@ class Fetching:
         since = getattr(cls.modified, url, "")
         if since:
             req.add_header('If-Modified-Since', since)
-        with urlopen(req, timeout=10) as response:  # nosec
+        with urlopen(req, timeout=2) as response:  # nosec
             modi = response.headers.get('Last-Modified', "")
             if modi:
                 setattr(cls.modified, req.get_full_url(), modi)
@@ -554,7 +555,6 @@ class RSS:
                     escaped = Fetching.unescape(val.strip())
                     feed[itm] = Fetching.striphtml(escaped).replace("\n", "")
             yield feed
-
 
 
 def atr(msg):
