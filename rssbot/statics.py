@@ -6,8 +6,8 @@
 
 CORE = {
     "brokers": "24c26efdb75f8a90d253249289f6f7ae",
-    "command": "e0e1efc984af7ba198d7d1c712abc964",
-    "defines": "bbd9b4415cd1d57f3f0fba43573824da",
+    "command": "ce03ad73cc655291a54ec159e8c65042",
+    "defines": "e707186dc618f3a51c103f87a19d72eb",
     "encoder": "51af17efa43d131b6726426c32c7e124",
     "filesys": "a0b70524adcd785dad2d1a2f30beeaac",
     "generic": "2df9d830a0690c8bd67d2835de877a99",
@@ -16,8 +16,8 @@ CORE = {
     "kernels": "19a8fa8bbddcb7e9c7057207562fa6a4",
     "objects": "f9a380b60586c012e84ed35b99ed1bbe",
     "package": "0b237df537a9762cc03f87b1235ccb5a",
-    "queuety": "9b6bb956dc3180e4a6a126644fcfdf38",
-    "runtime": "37deae451bb46efd3205cfeeddf4323b",
+    "queuing": "9b6bb956dc3180e4a6a126644fcfdf38",
+    "runtime": "8a0d56b41010ebf80b816c8b987477c1",
     "threads": "7287b6393417e3236cca27c490d38991",
     "utility": "39b0618ec911133a6d445fb43efd5828",
     "verbose": "4ce0f8f8db577b8dcf41720acc660d3f",

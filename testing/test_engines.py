@@ -69,6 +69,7 @@ class TestHandler(unittest.TestCase):
         msg.kind = "hello"
         hdl.put(msg)
         res  = hdl.queue.get()
+        print(res)
         self.assertTrue(res is msg)
 
     def test_register(self):

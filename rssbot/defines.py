@@ -14,7 +14,7 @@ from .kernels import Kernels
 from .journal import Format, Log, Logging
 from .objects import Data, Dicts, Methods, Object
 from .package import Mods
-from .queuety import Command, Message
+from .queuing import Command, Message
 from .threads import Errors, Repeater, Task, Threads
 from .utility import MD5, Paths, Time, Utils
 from .verbose import Display, Output
