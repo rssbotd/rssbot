@@ -7,7 +7,7 @@
 import unittest
 
 
-from rssbot.verbose import Output
+from rssbot.display import Output
 
 
 class TestOutput(unittest.TestCase):

@@ -9,7 +9,7 @@ import unittest
 
 
 from rssbot.defines import Dicts, Disk, Main, Locater, Paths, State, Workdir
-from rssbot.filesys import Cache
+from rssbot.persist import Cache
 
 
 Workdir.wdr = '.test'

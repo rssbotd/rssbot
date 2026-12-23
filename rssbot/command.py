@@ -11,7 +11,6 @@ from .brokers import Fleet
 from .message import Command
 from .objects import Methods
 from .package import Mods
-from .parsers import Parser
 
 
 class Commands:

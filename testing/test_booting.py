@@ -8,7 +8,7 @@
 import unittest
 
 
-from rssbot.defines import Kernels, Main, Threads
+from rssbot.defines import Boot, Main, Threads
 
 
 class TestRuntime(unittest.TestCase):
@@ -17,7 +17,7 @@ class TestRuntime(unittest.TestCase):
 
     def setUp(self):
         "setup boot object."
-        self.boot = Kernels()
+        self.boot = Boot()
 
     def shutDown(self):
         "boot shutdown."
@@ -25,7 +25,7 @@ class TestRuntime(unittest.TestCase):
 
     def test_construct(self):
         "test boot construcion."
-        self.assertEqual(type(self.boot), Kernels)
+        self.assertEqual(type(self.boot), Boot)
 
     def test_configure(self):
         "test configuration."

@@ -6,10 +6,10 @@
 
 >>> import os, shutil, sys
 >>> sys.path.insert(0, os.getcwd())
->>> from rssbot.defines import Client, Commands, Kernels, Main, Mods, Paths, Workdir
+>>> from rssbot.defines import Boot, Client, Commands, Main, Mods, Paths, Workdir
 >>> Workdir.wdr  = ".test"
 >>> if Paths.e(".test"): shutil.rmtree(".test")
->>> Kernels.configure()
+>>> Boot.configure()
 >>> Commands.scanner()
 >>> Commands.cmd("rss http://hnrss.org/newest")
 ['ok']

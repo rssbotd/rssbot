@@ -16,7 +16,7 @@ import time
 sys.path.insert(0, os.getcwd())
 
 
-from rssbot.defines import Client, Commands, Dicts, Kernels, Main
+from rssbot.defines import Boot, Client, Commands, Dicts, Main
 from rssbot.defines import Message, Parser, Mods, Paths
 from rssbot.defines import Threads, Time, Workdir, Workers
 
@@ -39,7 +39,7 @@ class CLI(Client):
             sys.stdout.flush()
 
 
-class Kernel(Kernels):
+class Kernel(Boot):
 
     "teh kernal"
 

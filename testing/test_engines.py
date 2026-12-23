@@ -68,7 +68,7 @@ class TestHandler(unittest.TestCase):
         msg = Message()
         msg.kind = "hello"
         hdl.put(msg)
-        res  = hdl.queue.get()
+        (res,)  = hdl.queue.get()
         print(res)
         self.assertTrue(res is msg)
 
