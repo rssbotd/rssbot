@@ -138,8 +138,6 @@ class Kernel(Kernels, Daemon):
         if Main.readline:
             import readline
             readline.redisplay()
-        if Main.admin:
-            Mods.dir("minimal", Mods.moddir("minimal"))
         cls.configure()
         if Main.verbose:
             cls.banner()
