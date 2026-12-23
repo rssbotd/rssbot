@@ -5,7 +5,7 @@
 
 
 from .handler import Engine
-from .verbose import Display, Output
+from .display import Display, Output
 
 
 class Broker:

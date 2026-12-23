@@ -12,7 +12,7 @@ import time
 from argparse import SUPPRESS, ArgumentParser, RawTextHelpFormatter
 
 
-from .defines import Client, Command, Commands, Disk, Kernels, Main, MD5
+from .defines import Boot, Client, Command, Commands, Disk, Main, MD5
 from .defines import Methods, Mods, Watcher, Workdir
 
 
@@ -119,7 +119,7 @@ class Daemon:
         os.setuid(pwnam2.pw_uid)
 
 
-class Kernel(Kernels, Daemon):
+class Kernel(Boot, Daemon):
 
     "init/shutdown"
 

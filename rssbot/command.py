@@ -8,7 +8,7 @@ import inspect
 
 
 from .brokers import Fleet
-from .queuing import Command
+from .message import Command
 from .objects import Methods
 from .package import Mods
 

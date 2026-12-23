@@ -10,12 +10,11 @@ import time
 import types
 
 
-from .generic import Main
+from .configs import Main
 from .encoder import JSON
-from .journal import Log
 from .objects import Data, Dicts, Methods
 from .threads import Task, Threads
-from .utility import Event, Path, Paths, RLock, Utils, datetime
+from .utility import Event, Log, Path, Paths, RLock, Utils, datetime
 
 
 logger = Log(__name__)

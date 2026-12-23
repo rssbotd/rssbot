@@ -9,9 +9,8 @@ import traceback
 import _thread
 
 
-from .journal import Log
 from .objects import Methods
-from .utility import Event, Queue, RLock, Thread
+from .utility import Event, Log, Queue, RLock, Thread
 
 
 logger = Log(__name__)
