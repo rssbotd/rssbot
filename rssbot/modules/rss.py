@@ -25,8 +25,8 @@ from threading   import RLock
 
 from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON, JSONL
 from rssbot.defines import Locater, Log, Logging, MD5, Main, Methods
-from rssbot.defines import Paths, Repeater, Runner, Runners, State, Threads
-from rssbot.defines import Utils, Watcher, Workdir
+from rssbot.defines import Paths, Repeater, State, Threads, Utils, Watcher
+from rssbot.defines import Workdir, Worker, Workers
 from rssbot.utility import Event
 
 
@@ -228,7 +228,7 @@ class Run:
     @classmethod
     def run(cls, silent=False):
         "do a fetch run of all feeds."
-        if not Runners.notbusy():
+        if not Workers.notbusy():
             logger.debug("next!")
             return 0
         gc.collect(0)
@@ -238,7 +238,7 @@ class Run:
             for fnm, fed in Locater.find("rss"):
                 if fed.get("skip", False):
                     continue
-                Runners.put(Fetcher, fnm, fed, silent)
+                Workerss.put(Fetcher, fnm, fed, silent)
                 nrs += 1
         return nrs
 
@@ -258,7 +258,7 @@ class Run:
         Fetching.modified.load()
         if not once:
             Repeater.add(60, Fetching.modified.dump)
-            Repeater.add(60, Runners.clean)
+            Repeater.add(60, Workers.clean)
             Repeater.add(60, cls.run)
             Repeater.add(3600, cls.clear)
             Repeater.start()
@@ -277,7 +277,7 @@ class Run:
             cls.index.dump()
 
 
-class Fetcher(Runner):
+class Fetcher(Worker):
 
     "teh fetcher"
 
@@ -395,7 +395,7 @@ class Fetching:
         since = getattr(cls.modified, url, "")
         if since:
             req.add_header('If-Modified-Since', since)
-        with urlopen(req, timeout=2) as response:  # nosec
+        with urlopen(req, timeout=3.0) as response:  # nosec
             modi = response.headers.get('Last-Modified', "")
             if modi:
                 setattr(cls.modified, req.get_full_url(), modi)

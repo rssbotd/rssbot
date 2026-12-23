@@ -17,6 +17,9 @@ from queue     import Queue
 from threading import Event, RLock, Thread
 
 
+from .loggers import Log
+
+
 class Paths:
 
     "os.path"
@@ -30,6 +33,171 @@ class Paths:
     n = os.path.normpath
     x = os.path.expanduser
 
+
+class MD5:
+
+    "module md5sum"
+
+    coremd5 = None
+
+    @classmethod
+    def check(cls, md5s):
+        "check for md5sums in a given path."
+        ok = True
+        if not __spec__:
+            return ok
+        path = Paths.d(str(__spec__.origin))
+        if not Paths.e(path):
+            return False
+        for pth in os.listdir(path):
+            if pth.startswith("__") or not pth.endswith(".py") or "statics" in pth:
+                continue
+            name = pth[:-3]
+            modpath = Paths.j(path, pth)
+            if md5s and cls.md5(modpath) != md5s.get(name):
+                logger.warning("mismatch %s", name)
+                ok = False
+        return ok
+
+    @classmethod
+    def core(cls):
+        "calculate md5 of the statics module."
+        try:
+            from . import statics
+        except (ModuleNotFoundError, ImportError, SyntaxError):
+            return ""
+        txt = Utils.source(statics)
+        if txt:
+            cls.coremd5 = cls.source(txt)[:7].upper()
+        return cls.coremd5
+
+    @classmethod
+    def createmd5(cls, path, data):
+        "create md5s for file in a directory."
+        for pth in os.listdir(path):
+            if pth.startswith("__") or not pth.endswith(".py") or "statics" in pth:
+                continue
+            name = pth[:-3]
+            data[name] = cls.md5(Paths.j(path, pth))
+
+    @classmethod
+    def md5(cls, path):
+        "calculate md5sum of a file."
+        if not Paths.e(path):
+            return ""
+        import hashlib
+        md5s = hashlib.md5()
+        with open(path, "r", encoding="utf-8") as file:
+            md5s.update(file.read().encode("utf-8"))
+        return str(md5s.hexdigest())
+
+    @classmethod
+    def source(cls, src):
+        "determine md5 of source code."
+        import hashlib
+        md5 = hashlib.md5()
+        md5.update(src.encode("utf-8"))
+        return str(md5.hexdigest())
+
+
+class Time:
+
+    "time related utilities"
+
+    starttime = time.time()
+    times = (
+        "%a, %d %b %Y %H:%M:%S %z",
+        "%a, %d %b %Y %H:%M:%S",
+        "%a, %d %b %Y %T %z",
+        "%a, %d %b %Y %T",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d %H:%M",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d",
+        "%d-%m-%Y",
+        "%d-%m",
+        "%m-%d"
+    )
+
+    @classmethod
+    def date(cls, daystr):
+        "date from string."
+        daystr = daystr.encode('utf-8', 'replace').decode("utf-8")
+        for fmat in cls.times:
+            try:
+                return time.mktime(time.strptime(daystr, fmat))
+            except ValueError:
+                pass
+        return None
+
+    @classmethod
+    def elapsed(cls, seconds, short=True):
+        "seconds to string."
+        txt = ""
+        nsec = float(seconds)
+        if nsec < 1:
+            return f"{nsec:.2f}s"
+        yea = 365 * 24 * 60 * 60
+        week = 7 * 24 * 60 * 60
+        nday = 24 * 60 * 60
+        hou = 60 * 60
+        minute = 60
+        yeas = int(nsec / yea)
+        nsec -= yeas * yea
+        weeks = int(nsec / week)
+        nsec -= weeks * week
+        nrdays = int(nsec / nday)
+        nsec -= nrdays * nday
+        hours = int(nsec / hou)
+        nsec -= hours * hou
+        minutes = int(nsec / minute)
+        nsec -= minutes * minute
+        sec = int(nsec / 1)
+        nsec -= nsec - sec
+        if yeas:
+            txt += f"{yeas}y"
+        if weeks:
+            nrdays += weeks * 7
+        if nrdays:
+            txt += f"{nrdays}d"
+        if hours:
+            txt += f"{hours}h"
+        if short and txt:
+            return txt.strip()
+        if minutes:
+            txt += f"{minutes}m"
+        if sec:
+            txt += f"{sec}s"
+        txt = txt.strip()
+        return txt
+
+    @classmethod
+    def extract(cls, daystr):
+        "extract date/time from string."
+        daystr = str(daystr)
+        res = None
+        for word in daystr.split():
+            if word.startswith("+"):
+                try:
+                    return int(word[1:]) + time.time()
+                except (ValueError, IndexError):
+                    continue
+            res = cls.date(word.strip())
+            if not res:
+                date = datetime.datetime.fromtimestamp(time.time(), tz=None).date()
+                word = f"{date.year}-{date.month}-{date.day}" + " " + word
+                res = cls.date(word.strip())
+            if res:
+                break
+        return res
+
+    @classmethod
+    def timed(cls, datestr):
+        "return time from string."
+        tme = cls.date(datestr)
+        if not tme:
+            tme = time.time()
+        return tme
 
 class Utils:
 
@@ -94,12 +262,14 @@ class Utils:
 
 def __dir__():
     return (
+        'MD5',
         'Event',
         'Path',
         'Paths',
         'Queue',
         'RLock',
         'Thread',
+        'Time',
         'Utils',
         'datetime'
     )

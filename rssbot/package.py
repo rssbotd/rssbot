@@ -7,12 +7,11 @@
 import os
 
 
-from .configs import Main
+from .filesys import Workdir
+from .generic import Main
 from .loggers import Log
 from .objects import Methods
-from .persist import Workdir
-from .sources import MD5
-from .utility import Paths, Utils
+from .utility import MD5, Paths, Utils
 
 
 logger = Log(__name__)

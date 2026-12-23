@@ -12,7 +12,7 @@ import time
 from argparse import SUPPRESS, ArgumentParser, RawTextHelpFormatter
 
 
-from .defines import Boot, Client, Command, Commands, Disk, Main, MD5
+from .defines import Client, Command, Commands, Disk, Kernels, Main, MD5
 from .defines import Methods, Mods, Watcher, Workdir
 
 
@@ -119,7 +119,7 @@ class Daemon:
         os.setuid(pwnam2.pw_uid)
 
 
-class Kernel(Boot, Daemon):
+class Kernel(Kernels, Daemon):
 
     "init/shutdown"
 
@@ -222,7 +222,7 @@ class Scripts:
     def background():
         "background script."
         Main.all = True
-        Kernel.boot()
+        Boot.boot()
         Kernel.daemon()
         Kernel.privileges()
         Kernel.pid()

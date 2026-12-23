@@ -5,29 +5,23 @@
 
 
 CORE = {
-    "booting": "bae1f11a434d4e199c252504c6f5cc0a",
-    "brokers": "ef820d77aaf883160c4da671312488c6",
-    "clients": "209776673a1e6211aff4992cfa7367b8",
-    "command": "eb8ec6dac9bca77b912aad8b785ee0c3",
-    "configs": "2df9d830a0690c8bd67d2835de877a99",
-    "defines": "2c5f6ff9414941ec9186cf8cc1a659d3",
-    "display": "4ce0f8f8db577b8dcf41720acc660d3f",
+    "brokers": "24c26efdb75f8a90d253249289f6f7ae",
+    "command": "e0e1efc984af7ba198d7d1c712abc964",
+    "defines": "2d4e94361e7e919d8ee4880e0b77d4df",
     "encoder": "51af17efa43d131b6726426c32c7e124",
-    "engines": "9ee9ab33fe4bb65cf4ec7a9cefb44405",
-    "handler": "4234ad0a7b3962ca07de1b064333f0f3",
-    "loggers": "9037c06c0202d58f829117d99f14d78b",
-    "message": "9b6bb956dc3180e4a6a126644fcfdf38",
+    "filesys": "cfb7d252fef1b66479e229dec5373415",
+    "generic": "2df9d830a0690c8bd67d2835de877a99",
+    "handler": "3997dcf69171643aec2f4bedb9cb6fa2",
+    "kernels": "d10a1ba8a9848338608776c4b6a7bf61",
+    "loggers": "6527e486acce6e3887f72e6e33cfef75",
     "objects": "f9a380b60586c012e84ed35b99ed1bbe",
-    "package": "462f4d0413ed894b7ccbf867d64e318a",
-    "parsers": "e0a22bc9e56c75f3330e89b1b742bdf1",
-    "persist": "0e57c4ea12ef65d5d075dfe58eb09935",
-    "repeats": "9874a2d06a51b8ff2678ac48d7de8a88",
-    "runners": "59302d336f0f4c3f69d89d7f7081946b",
-    "runtime": "79b9d6d8d9ff00c4f8bdd364946c7abc",
-    "sources": "16177e21de95d025cd7d869e1fac51a3",
-    "threads": "30c0420ed70c113856e1fd606ee68977",
-    "timings": "3bd762300e9ebf6766d55712659a1377",
-    "utility": "0de7df04d1c461dd2c6fd16727df83af"
+    "package": "94885959dd87e1276366999bcec94abb",
+    "queuety": "9b6bb956dc3180e4a6a126644fcfdf38",
+    "runtime": "dd11f4ee300ff98b6f1ca7001f836a03",
+    "threads": "35577f4bd94174f99842ede823b7a7ca",
+    "utility": "97f9aafab9acc6178682087ef3eb4553",
+    "verbose": "4ce0f8f8db577b8dcf41720acc660d3f",
+    "workers": "b1e9fd727f9257ce16e80ccb7f2d3f77"
 }
 
 
@@ -36,7 +30,7 @@ MODULES = {
     "cfg": "33c98c27f54384743d38d889523c6782",
     "fnd": "6960b0d041f1aea229c838a5a39e941e",
     "irc": "063c57a7fab853ceba9d74353862decf",
-    "rss": "5921106a07dfa78f97f18b02fc290838",
+    "rss": "89be5300e0657e182fbd770e84caff52",
     "thr": "05272d764f8b6780fd2e1cf6d8b66dae",
     "upt": "582b5feccfc18b982e91b9626b5885ac",
     "ver": "0b1719d1c1e26f0a67fda44b010a2c17"

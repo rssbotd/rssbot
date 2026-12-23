@@ -9,6 +9,9 @@ from logging          import basicConfig, Formatter, StreamHandler
 from logging          import getLogger as Log
 
 
+from .generic import Main
+
+
 logger = Log(__name__)
 
 
@@ -38,7 +41,6 @@ class Logging:
     @classmethod
     def configure(cls):
         "configure logging."
-        from .configs import Main
         Main.level = Main.level or "warning"
         cls.size(len(Main.name))
         cls.level(Main.level)

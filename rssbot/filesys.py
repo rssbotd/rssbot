@@ -10,7 +10,7 @@ import time
 import types
 
 
-from .configs import Main
+from .generic import Main
 from .encoder import JSON
 from .loggers import Log
 from .objects import Data, Dicts, Methods
