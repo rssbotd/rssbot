@@ -12,7 +12,7 @@ import _thread
 from .brokers import Broker, Client
 from .filesys import Workdir
 from .generic import Main
-from .loggers import Log, Logging
+from .journal import Log, Logging
 from .objects import Methods
 from .package import Mods
 from .threads import Threads

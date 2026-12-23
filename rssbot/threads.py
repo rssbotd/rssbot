@@ -9,12 +9,28 @@ import traceback
 import _thread
 
 
-from .loggers import Log
+from .journal import Log
 from .objects import Methods
 from .utility import Event, Queue, RLock, Thread
 
 
 logger = Log(__name__)
+
+
+class Errors:
+
+    "error management"
+
+    @classmethod
+    def format(cls, exc):
+        "format an exception."
+        return traceback.format_exception(type(exc), exc, exc.__traceback__)
+
+    @classmethod
+    def throw(cls, exc):
+        "log the exception and interrupt main loop."
+        logger.exception(exc)
+        _thread.interrupt_main()
 
 
 class Task(Thread):
@@ -69,60 +85,6 @@ class Task(Thread):
             Errors.throw(ex)
 
 
-class Threads:
-
-    "start a task"
-
-    lock = RLock()
-
-    @classmethod
-    def start(cls, func, *args, **kwargs):
-        "start a new thread running function with arguments."
-        with cls.lock:
-            while True:
-                try:
-                    task = Task(func, *args, **kwargs)
-                    task.start()
-                    return task
-                except RuntimeError:
-                    time.sleep(0.1)
-
-
-class Errors:
-
-    "error management"
-
-    @classmethod
-    def format(cls, exc):
-        "format an exception."
-        return traceback.format_exception(type(exc), exc, exc.__traceback__)
-
-    @classmethod
-    def throw(cls, exc):
-        "log the exception and interrupt main loop."
-        logger.exception(exc)
-        _thread.interrupt_main()
-
-
-def __dir__():
-    return (
-        'Errors',
-        'Task',
-        'Threads'
-    )
-# This file is placed in the Public Domain.
-
-
-"message handler"
-
-
-import time
-
-
-from .threads import Threads
-from .utility import Event
-
-
 class Repeater:
 
     "repeat at interval"
@@ -174,7 +136,28 @@ class Repeater:
         cls.stopped.wait()
 
 
+class Threads:
+
+    "start a task"
+
+    lock = RLock()
+
+    @classmethod
+    def start(cls, func, *args, **kwargs):
+        "start a new thread running function with arguments."
+        with cls.lock:
+            while True:
+                try:
+                    task = Task(func, *args, **kwargs)
+                    task.start()
+                    return task
+                except RuntimeError:
+                    time.sleep(0.1)
+
 def __dir__():
     return (
+        'Errors',
         'Repeater',
+        'Task',
+        'Threads'
     )

@@ -7,7 +7,7 @@
 import unittest
 
 
-from rssbot.repeats import Repeater
+from rssbot.threads import Repeater
 
 
 class TestRepeater(unittest.TestCase):

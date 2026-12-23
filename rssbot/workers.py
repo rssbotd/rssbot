@@ -5,7 +5,6 @@
 
 
 import os
-import time
 
 
 from .handler import Handler
@@ -44,7 +43,7 @@ class Workers:
     "multiple workers"
 
     lock = RLock()
-    max = os.cpu_count()-1
+    max = os.cpu_count() or 1
     nrcpu = 1
     nrlast = 0
     workers = []
@@ -57,10 +56,7 @@ class Workers:
     @classmethod
     def busy(cls):
         "see if pool is busy."
-        for worker in cls.workers:
-            if not worker.queue.qsize():
-                return False
-        return True
+        return any(worker.queue.qsize() for worker in cls.workers)
 
     @classmethod
     def clean(cls):
@@ -90,17 +86,13 @@ class Workers:
     def notbusy(cls):
         "see if pool is busy."
         with cls.lock:
-            for worker in cls.workers:
-                if worker.queue.qsize() == 0:
-                    return False
-            return True
+            return all(worker.queue.qsize() != 0 for worker in cls.workers)
 
     @classmethod
     def init(cls, nrs, clz):
         "initialze a number of workers."
         cls.nrcpu = nrs
         for _x in range(nrs):
-            nr = len(cls.workers)
             worker = clz()
             worker.start(name=f"{Methods.clsname(worker)}{cls.nrlast}")
             cls.add(worker)

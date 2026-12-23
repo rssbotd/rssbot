@@ -5,8 +5,7 @@
 "plugins"
 
 
->>> from rssbot.defines import Boot, Commands
->>> Boot.configure()
+>>> from rssbot.defines import Commands
 >>> cmd = Commands.cmd
 
 

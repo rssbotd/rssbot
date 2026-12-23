@@ -7,7 +7,7 @@
 import unittest
 
 
-from rssbot.defines import Runners
+from rssbot.defines import Workers
 
 
 class TestRunners(unittest.TestCase):
@@ -16,5 +16,5 @@ class TestRunners(unittest.TestCase):
 
     def test_construct(self):
         "test runner construction."
-        runners = Runners()
-        self.assertTrue(type(runners), Runners)
+        runners = Workers()
+        self.assertTrue(type(runners), Workers)

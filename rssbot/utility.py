@@ -17,7 +17,10 @@ from queue     import Queue
 from threading import Event, RLock, Thread
 
 
-from .loggers import Log
+from .journal import Log
+
+
+logger = Log(__name__)
 
 
 class Paths:
@@ -184,7 +187,7 @@ class Time:
                     continue
             res = cls.date(word.strip())
             if not res:
-                date = datetime.datetime.fromtimestamp(time.time(), tz=None).date()
+                date = datetime.fromtimestamp(time.time(), tz=None).date()
                 word = f"{date.year}-{date.month}-{date.day}" + " " + word
                 res = cls.date(word.strip())
             if res:

@@ -5,7 +5,7 @@
 "plugins"
 
 
->>> from rssbot.defines import Boot, Commands
+>>> from rssbot.defines import Commands
 >>> cmd = Commands.cmd
 >>> res = cmd("rss http://hnrss.org/newest")
 

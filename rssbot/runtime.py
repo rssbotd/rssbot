@@ -222,7 +222,7 @@ class Scripts:
     def background():
         "background script."
         Main.all = True
-        Boot.boot()
+        Kernel.boot()
         Kernel.daemon()
         Kernel.privileges()
         Kernel.pid()

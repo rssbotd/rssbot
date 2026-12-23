@@ -12,7 +12,7 @@ import types
 
 from .generic import Main
 from .encoder import JSON
-from .loggers import Log
+from .journal import Log
 from .objects import Data, Dicts, Methods
 from .threads import Task, Threads
 from .utility import Event, Path, Paths, RLock, Utils, datetime

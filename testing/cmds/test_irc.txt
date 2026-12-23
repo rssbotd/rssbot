@@ -5,9 +5,9 @@
 "plugins"
 
 
->>> from rssbot.defines import Boot, Commands
+>>> from rssbot.defines import Commands, Kernels
 >>> cmd = Commands.cmd
->>> Boot.configure()
+>>> Kernels.configure()
 
 
 >>> cmd("pwd")

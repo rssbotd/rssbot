@@ -9,7 +9,7 @@ import os
 
 from .filesys import Workdir
 from .generic import Main
-from .loggers import Log
+from .journal import Log
 from .objects import Methods
 from .utility import MD5, Paths, Utils
 

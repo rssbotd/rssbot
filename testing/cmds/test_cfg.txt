@@ -18,4 +18,4 @@
 
 
 >>> cmd("cfg rss")
-['save=False sleep=...']
+['nrcpu=1 save=False sleep=...']

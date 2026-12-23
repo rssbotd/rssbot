@@ -25,7 +25,7 @@ from threading   import RLock
 
 from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON, JSONL
 from rssbot.defines import Locater, Log, Logging, MD5, Main, Methods
-from rssbot.defines import Paths, Repeater, State, Threads, Utils, Watcher
+from rssbot.defines import Paths, Repeater, State, Utils, Watcher
 from rssbot.defines import Workdir, Worker, Workers
 from rssbot.utility import Event
 
@@ -238,7 +238,7 @@ class Run:
             for fnm, fed in Locater.find("rss"):
                 if fed.get("skip", False):
                     continue
-                Workerss.put(Fetcher, fnm, fed, silent)
+                Workers.put(Fetcher, fnm, fed, silent)
                 nrs += 1
         return nrs
 

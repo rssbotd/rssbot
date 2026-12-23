@@ -30,10 +30,11 @@ class Handler:
         "callback loop."
         while self.running.is_set():
             self.poll()
-            msg = self.queue.get()
-            if msg is None:
+            args = self.queue.get()
+            if args is None:
                 self.queue.task_done()
                 break
+            msg = args[0]
             msg.orig = repr(self)
             self.handle(msg)
             self.after(msg)
@@ -43,9 +44,9 @@ class Handler:
     def poll(self):
         "create arguments and put them on the queue."
 
-    def put(self, msg):
+    def put(self, *args):
         "put msg on queue."
-        self.queue.put(msg)
+        self.queue.put(args)
 
     def start(self, **kwargs):
         "start callback loop."
@@ -67,20 +68,6 @@ class Handler:
             self.queue.join()
         except (KeyboardInterrupt, EOFError):
             _thread.interrupt_main()
-
-
-def __dir__():
-    return (
-        'Handler',
-    )
-# This file is placed in the Public Domain.
-
-
-"callback engine"
-
-
-from .handler import Handler
-from .threads import Threads
 
 
 class Engine(Handler):
@@ -105,7 +92,9 @@ class Engine(Handler):
         self.cbs[kind] = callback
 
 
+
 def __dir__():
     return (
         'Engine',
+        'Handler'
     )
