@@ -38,7 +38,6 @@ packages=[
     'rssbot',
     'rssbot.minimal',
     'rssbot.modules',
-    'rssbot.monitor',
     'rssbot.neurons'
 ]
 
