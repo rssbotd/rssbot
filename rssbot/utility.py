@@ -109,6 +109,7 @@ class Logging:
         newformat += cls.format[index+1:]
         cls.format = newformat
 
+
 class MD5:
 
     "module md5sum"

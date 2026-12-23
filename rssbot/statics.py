@@ -7,7 +7,7 @@
 CORE = {
     "booting": "c12262b801acf830bc0a317bf5f69a3e",
     "brokers": "785faa992df0add1d05dfdea3f36296d",
-    "command": "a89070cf51d22f18b8df51e56f0a0a48",
+    "command": "6ef66019feb653a73f7ed0a781684350",
     "configs": "2df9d830a0690c8bd67d2835de877a99",
     "defines": "07a1e7ccbc7192122470ab7db472acab",
     "display": "4ce0f8f8db577b8dcf41720acc660d3f",
@@ -16,11 +16,11 @@ CORE = {
     "message": "9b6bb956dc3180e4a6a126644fcfdf38",
     "objects": "99ae1d522b7b134d376ed0ab78011aac",
     "package": "8de9311587a4bfb1502d41a711ec3f7a",
+    "parsers": "97d14ac3ee7abefa9d87ecfdf07a590f",
     "persist": "e42dd03a159b8e1eeea70c0b9a21827a",
     "runtime": "41b4b7d202988731772f0f7bbf1e2efb",
-    "sources": "2054e5da0c7f3de2c495cc8664d962cb",
     "threads": "0d89fb8c1f02cd8af7d2b451c0b1e8b7",
-    "utility": "00769a9e71d69a3e13f069a376277714",
+    "utility": "954af175b9224012b5ffb8ca63bed9be",
     "workers": "8bb2b2e650eb4502bef1c9cac33241fb"
 }
 
