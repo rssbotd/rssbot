@@ -36,7 +36,7 @@ classifiers = [
 [tool.setuptools]
 packages=[
     'rssbot',
-    'rssbot.license',
+    'rssbot.minimal',
     'rssbot.modules',
     'rssbot.neurons'
 ]

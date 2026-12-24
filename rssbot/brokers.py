@@ -4,10 +4,6 @@
 "an object for a string"
 
 
-from .handler import Engine
-from .display import Display, Output
-
-
 class Broker:
 
     "map repr(obj) to obj"
@@ -49,44 +45,6 @@ class Broker:
         del cls.objects[repr(obj)]
 
 
-class Buffered(Engine, Output):
-
-    "buffered output"
-
-    def __init__(self):
-        Engine.__init__(self)
-        Output.__init__(self)
-        Broker.add(self)
-
-    def raw(self, text):
-        "raw output."
-        raise NotImplementedError
-
-    def start(self, **kwargs):
-        "start output loop."
-        Engine.start(self, **kwargs)
-        Output.start(self, **kwargs)
-
-    def stop(self):
-        "stop output loop."
-        Engine.stop(self)
-        Output.stop(self)
-
-
-class Client(Engine, Display):
-
-    "display with coupled handler"
-
-    def __init__(self):
-        Engine.__init__(self)
-        Display.__init__(self)
-        Broker.add(self)
-
-    def raw(self, text):
-        "raw output."
-        raise NotImplementedError
-
-
 class Fleet:
 
     "collection of clients"
@@ -108,7 +66,5 @@ class Fleet:
 def __dir__():
     return (
         'Broker',
-        'Buffered',
-        'Client',
         'Fleet'
     )

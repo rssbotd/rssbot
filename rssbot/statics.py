@@ -5,14 +5,14 @@
 
 
 CORE = {
-    "booting": "c12262b801acf830bc0a317bf5f69a3e",
-    "brokers": "785faa992df0add1d05dfdea3f36296d",
-    "command": "6ef66019feb653a73f7ed0a781684350",
+    "booting": "11f359702bc1857104bf8c257b3a6c6f",
+    "brokers": "ef820d77aaf883160c4da671312488c6",
+    "command": "eb8ec6dac9bca77b912aad8b785ee0c3",
     "configs": "2df9d830a0690c8bd67d2835de877a99",
-    "defines": "07a1e7ccbc7192122470ab7db472acab",
+    "defines": "d63b0d57a14f7bffe4d4dbe38c0bfeaa",
     "display": "4ce0f8f8db577b8dcf41720acc660d3f",
     "encoder": "51af17efa43d131b6726426c32c7e124",
-    "handler": "567c7d9b3c49c529a10266c99173b828",
+    "handler": "a792cfcaf447831e0f54d9b3d5aeaa6e",
     "message": "9b6bb956dc3180e4a6a126644fcfdf38",
     "objects": "99ae1d522b7b134d376ed0ab78011aac",
     "package": "8de9311587a4bfb1502d41a711ec3f7a",

@@ -125,6 +125,7 @@ class Disk:
                 JSON.dump(dct, fpt, indent=4)
             Cache.sync(path, dct)
 
+
 class Locater:
 
     "find objects"
