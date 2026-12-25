@@ -99,17 +99,20 @@ class Disk:
     def read(cls, path, force=False):
         "read object from path."
         with cls.lock:
-            path = Workdir.path(path)
-            if force or cls.mtime(path):
-                logger.debug("reads %s", path)
-                with open(path, "r", encoding="utf-8") as fpt:
+            pth = Workdir.path(path)
+            if force or cls.mtime(pth):
+                logger.debug("%s %s", path, cls.size(pth))
+                with open(pth, "r", encoding="utf-8") as fpt:
                     try:
                         Cache.sync(path, JSON.load(fpt))
                     except json.JSONDecodeError as ex:
                         raise DecodeError(Utils.strip(path)) from ex
-            else:
-                logger.debug("cache %s", path)
             return Cache.get(path)
+
+    @classmethod
+    def size(cls, path):
+        "see whether file has changed."
+        return os.stat(path).st_size
 
     @classmethod
     def update(cls, path):
@@ -120,10 +123,11 @@ class Disk:
     def write(cls, dct,  path):
         "write object to disk."
         with cls.lock:
-            logger.debug("write %s", path)
-            with open(Workdir.path(path), "w", encoding="utf-8") as fpt:
+            pth = Workdir.path(path)
+            with open(Workdir.path(pth), "w", encoding="utf-8") as fpt:
                 JSON.dump(dct, fpt, indent=4)
             Cache.sync(path, dct)
+            logger.debug("%s %s", path, os.stat(pth).st_mode)
 
 
 class Locater:

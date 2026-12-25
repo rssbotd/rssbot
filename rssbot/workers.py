@@ -7,6 +7,7 @@
 import os
 
 
+from .configs import Main
 from .handler import Handler
 from .objects import Methods
 from .utility import RLock
@@ -40,71 +41,42 @@ class Worker(Handler):
 
 class Workers:
 
-    "multiple workers"
+    "multiple runners"
 
+    runners = []
     lock = RLock()
-    max = os.cpu_count() or 1
+    max = os.cpu_count()
     nrcpu = 1
     nrlast = 0
-    workers = []
 
     @classmethod
-    def add(cls, worker):
-        "add a worker."
-        cls.workers.append(worker)
+    def add(cls, runner):
+        "add a runner."
+        cls.runners.append(runner)
 
     @classmethod
     def busy(cls):
         "see if pool is busy."
-        return any(worker.queue.qsize() for worker in cls.workers)
-
-    @classmethod
-    def clean(cls):
-        "stop wiorkers."
-        with cls.lock:
-            for worker in cls.workers:
-                if worker.queue.qsize() == 0:
-                    worker.stop()
-                    cls.delete(worker)
-
-    @classmethod
-    def delete(cls, worker):
-        "remove worker."
-        with cls.lock:
-            cls.workers.remove(worker)
-
-    @classmethod
-    def first(cls):
-        "return first idle worker."
-        with cls.lock:
-            cls.nrlast += 1
-            if cls.nrlast-1 >= len(cls.workers)-1:
-                cls.nrlast = 0
-            return cls.workers[cls.nrlast-1]
-
-    @classmethod
-    def notbusy(cls):
-        "see if pool is busy."
-        with cls.lock:
-            return all(worker.queue.qsize() != 0 for worker in cls.workers)
+        return any(runner.queue.qsize() for runner in cls.runners)
 
     @classmethod
     def init(cls, nrs, clz):
-        "initialze a number of workers."
+        "initialze a number of runners."
         cls.nrcpu = nrs
-        for _x in range(nrs):
-            worker = clz()
-            worker.start(name=f"{Methods.clsname(worker)}{cls.nrlast}")
-            cls.add(worker)
+        for nr in range(nrs):
+            runner = clz()
+            runner.start(name=f"{Methods.clsname(runner)}{nr}")
+            cls.add(runner)
 
     @classmethod
     def put(cls, *args):
-        "push job to a worker."
+        "push job to a runner."
         with cls.lock:
-            if len(cls.workers) < cls.max:
-                cls.init(1, args[0])
-            worker = cls.first()
-            worker.put(*args[1:])
+            if cls.nrlast-1 >= len(cls.runners)-1:
+                cls.nrlast = 0
+            clt = cls.runners[cls.nrlast-1]
+            clt.put(*args)
+            cls.nrlast += 1
 
 
 def __dir__():
