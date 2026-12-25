@@ -6,19 +6,35 @@
 
 
 import os
+import sys
 
 
 NAME = "rssbot"
 
 
+SKIP = ["---", "Your", "All", "Success"]
+
+
+def doskip(line):
+    for x in SKIP:
+        if x in line:
+            return True
+    return False     
+
+
 def popen(txt):
-    for line in os.popen(txt).readlines():
-        print(line.rstrip())
+    with os.popen(txt) as proc:
+        for line in proc.readlines():
+            lin = line.strip()
+            if doskip(line):
+                continue
+            print(lin)
+            sys.stdout.flush()
 
 
 popen(f"pylint {NAME} bin/tinder")
 popen(f"ruff check {NAME} bin/tinder")
-popen(f"ty check {NAME} bin/tinder")
+popen(f"ty check --no-progress {NAME} bin/tinder")
 popen(f"mypy -p {NAME}")
 popen(f"bin/{NAME}")
 popen("bin/tinder")

@@ -28,7 +28,8 @@ class Mods:
     def configure(cls):
         "configure modules."
         cls.dir("mods", Workdir.moddir())
-        cls.dir(f"{Main.name}.minimal", cls.moddir("minimal"))
+        if Main.admin:
+            cls.dir(f"{Main.name}.minimal", cls.moddir("minimal"))
         cls.dir(f"{Main.name}.modules", cls.moddir())
         if Main.path:
             for pth in Utils.spl(Main.path):

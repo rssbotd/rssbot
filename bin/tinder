@@ -17,8 +17,8 @@ sys.path.insert(0, os.getcwd())
 
 
 from rssbot.defines import Boot, Client, Commands, Dicts, Main
-from rssbot.defines import Message, Parser, Mods, Paths
-from rssbot.defines import Threads, Time, Workdir, Workers
+from rssbot.defines import Message, Parser, Paths, Threads
+from rssbot.defines import Time, Workdir, Workers
 
 
 Workdir.wdr = ".test"
@@ -51,8 +51,6 @@ class Kernel(Boot):
     def boot(cls):
         "at start."
         cls.configure()
-        Mods.dir("mods", "mods")
-        Mods.dir("extra", "extra")
         Commands.table()
         if Paths.e(Workdir.wdr):
             shutil.rmtree(Workdir.wdr)
@@ -111,7 +109,7 @@ class Kernel(Boot):
                 evt = Message()
                 evt.kind = "command"
                 evt.text = f"{cmd} {ex}"
-                Workers.put(CLI, evt)
+                Workers.put(evt)
                 cls.messages.append(evt)
 
     @classmethod
@@ -180,7 +178,7 @@ pre = {
     ],
     "imp": [
         "",
-        "testing/opml/feeds.opml",
+        "testing/opml",
     ],
     "log": ["", "test"],
     "rss": ["", "http://hnrss.org/newest", "https://www.icc-cpi.int/rss/records/all"],

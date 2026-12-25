@@ -101,7 +101,7 @@ class Disk:
         with cls.lock:
             pth = Workdir.path(path)
             if force or cls.mtime(pth):
-                logger.debug("%s %s", path, cls.size(pth))
+                logger.debug("reads %s %s", path, cls.size(pth))
                 with open(pth, "r", encoding="utf-8") as fpt:
                     try:
                         Cache.sync(path, JSON.load(fpt))
@@ -112,7 +112,8 @@ class Disk:
     @classmethod
     def size(cls, path):
         "see whether file has changed."
-        return os.stat(path).st_size
+        with cls.lock:
+            return os.stat(path).st_size
 
     @classmethod
     def update(cls, path):
@@ -122,12 +123,12 @@ class Disk:
     @classmethod
     def write(cls, dct,  path):
         "write object to disk."
+        pth = Workdir.path(path)
         with cls.lock:
-            pth = Workdir.path(path)
-            with open(Workdir.path(pth), "w", encoding="utf-8") as fpt:
+            with open(pth, "w", encoding="utf-8") as fpt:
                 JSON.dump(dct, fpt, indent=4)
             Cache.sync(path, dct)
-            logger.debug("%s %s", path, os.stat(pth).st_mode)
+        logger.debug("write %s %s", path, cls.size(pth))
 
 
 class Locater:

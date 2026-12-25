@@ -9,7 +9,9 @@ import html
 import logging.handlers
 import os
 import pathlib
+import random
 import re
+import time
 import urllib.parse
 
 
@@ -139,15 +141,17 @@ class Run:
     @classmethod
     def clear(cls):
         "retry all failed feeds."
+        skipped = [(fnm, fed) for fnm, fed in Locater.find("rss") if fed.get("skip", False)]
+        if not skipped:
+            return
         counter = 0
-        for fnm, fed in Locater.find("rss"):
-            if fed.get("skip", False):
-                fed["error"] = ""
-                fed["skip"] = False
-                Disk.write(fed, fnm)
-                counter += 1
-                if counter >= 10:
-                    break
+        for _x in range(10):
+            fnm, fed = random.choice(skipped)
+            logger.debug("clear %s", fed.get("rss"))
+            fed["error"] = ""
+            fed["skip"] = False
+            Disk.write(fed, fnm)
+            counter += 1
         return counter
 
     @classmethod
@@ -173,15 +177,17 @@ class Run:
             result += " - "
         return result[:-2].rstrip()
 
-
     @classmethod
     def run(cls, silent=False):
         "do a fetch run of all feeds."
         if Workers.busy():
+            logger.debug("next!")
             return 0
-        gc.collect(0)
+        noreach = gc.collect(0)
+        logger.debug("reach %s", noreach)
         cls.runs += 1
         nrs = 0
+        logger.debug("start %s", time.ctime())
         with cls.lock:
             for fnm, fed in Locater.find("rss"):
                 if fed.get("skip", False):
@@ -248,13 +254,16 @@ class Fetcher(Worker):
         ) as ex:
             error = Error()
             Methods.update(error, Methods.skip(ex))
+            if error.code == 304:
+                logger.debug("skips %s %s", feed["rss"], error.code)
+                return
             feed["status"] = error.code or error.errno or error.status
             feed["error"] = str(error.msg or error.reason or "")
             if Util.doskip(error):
                 feed["skip"] = True
                 Disk.write(feed, fnm)
             logger.debug(
-                "%s %s %s %s",
+                "error %s %s %s %s",
                 feed.get("rss"),
                 feed.get("status"),
                 feed.get("error"),
@@ -290,7 +299,7 @@ class Fetcher(Worker):
                 gotcha += 1
             del txt
         if gotcha:
-            logger.debug("%s (%s)", feed.get("rss"), gotcha)
+            logger.debug("fleet %s %s", feed.get("rss"), gotcha)
             feed["_seen"] = feed["_seen"][:counter]
             Disk.write(feed, fnm)
         return counter
@@ -326,7 +335,7 @@ class Fetching:
             if modi:
                 setattr(cls.modified, req.get_full_url(), modi)
             result = str(response.read(), "utf-8", errors='ignore')
-            logger.debug("%s %s %s", req.get_full_url(), response.code, response.reason)
+            logger.debug("fetch %s %s %s %s", req.get_full_url(), response.code, response.reason, len(result))
             return result
 
     @classmethod
@@ -354,6 +363,18 @@ class Fetching:
 
 class Util:
 
+    "rss utilities"
+
+    nameskip = (
+        'blog',
+        'feeds',
+        'planet',
+        'rss',
+        'www'
+    )
+
+    retry = (408, 429, 502, 503, 504)
+
     skiptype = (
         'TimeoutError',
         'RemoteDisconnected'
@@ -370,17 +391,16 @@ class Util:
         'violation of protocol'
     )
 
-    nameskip = (
-        'blog',
-        'feeds',
-        'planet',
-        'rss',
-        'www'
-    )
+    @classmethod
+    def doretry(cls, err):
+        "check for retry."
+        return err in cls.retry
 
     @classmethod
     def doskip(cls, err):
         "check whether to skip feed."
+        if cls.doretry(err):
+            return False
         if int(err.code or 0) >= 400:
             return True
         for typ in cls.skiptype:
@@ -401,7 +421,6 @@ class Util:
         logger.addHandler(filehandler)
         logger.propagate = False
         logger.setLevel("DEBUG")
-
 
     @classmethod
     def feedname(cls, uri):

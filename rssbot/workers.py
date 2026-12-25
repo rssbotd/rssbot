@@ -7,7 +7,6 @@
 import os
 
 
-from .configs import Main
 from .handler import Handler
 from .objects import Methods
 from .utility import RLock
