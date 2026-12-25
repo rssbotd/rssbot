@@ -112,8 +112,7 @@ class Disk:
     @classmethod
     def size(cls, path):
         "see whether file has changed."
-        with cls.lock:
-            return os.stat(path).st_size
+        return os.stat(path).st_size
 
     @classmethod
     def update(cls, path):

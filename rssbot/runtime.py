@@ -63,8 +63,6 @@ class Arguments:
         )
 
 
-
-
 class Daemon:
 
     "detach from console"
@@ -268,7 +266,6 @@ class Cmd:
         msg.reply("        'MODULES',")
         msg.reply("        'NAMES'")
         msg.reply("    )")
-
 
 
 class Scripts:
