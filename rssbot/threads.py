@@ -9,27 +9,12 @@ import traceback
 import _thread
 
 
+from .excepts import Errors
 from .objects import Methods
 from .utility import Event, Log, Queue, RLock, Thread
 
 
 logger = Log(__name__)
-
-
-class Errors:
-
-    "error management"
-
-    @classmethod
-    def format(cls, exc):
-        "format an exception."
-        return traceback.format_exception(type(exc), exc, exc.__traceback__)
-
-    @classmethod
-    def throw(cls, exc):
-        "log the exception and interrupt main loop."
-        logger.exception(exc)
-        _thread.interrupt_main()
 
 
 class Task(Thread):
@@ -84,57 +69,6 @@ class Task(Thread):
             Errors.throw(ex)
 
 
-class Repeater:
-
-    "repeat at interval"
-
-    running = Event()
-    stopped = Event()
-    todo = {}
-
-    @classmethod
-    def add(cls, sleeptime, func, *args, **kwargs):
-        "add a repeater."
-        slp = str(sleeptime)
-        if slp not in cls.todo:
-            cls.todo[slp] = []
-        cls.todo[slp].append((func, args, kwargs))
-
-    @classmethod
-    def loop(cls):
-        "repeater loop."
-        counter = 0
-        while cls.running.is_set():
-            time.sleep(1.0)
-            counter += 1
-            for sleeptime, arguments in cls.todo.items():
-                slept = int(sleeptime)
-                if counter % slept != 0:
-                    continue
-                for func, args, kwargs in arguments:
-                    Threads.start(func, *args, **kwargs)
-        cls.stopped.set()
-
-    @classmethod
-    def start(cls):
-        "start callback loop."
-        if cls.running.is_set():
-            return
-        cls.stopped.clear()
-        cls.running.set()
-        Threads.start(cls.loop, name="Repeater")
-
-    @classmethod
-    def stop(cls):
-        "stop loop."
-        cls.running.clear()
-
-    @classmethod
-    def wait(cls):
-        "wait for loop to stop."
-        cls.stopped.wait()
-
-
 class Threads:
 
     "start a task"
@@ -153,10 +87,9 @@ class Threads:
                 except RuntimeError:
                     time.sleep(0.1)
 
+
 def __dir__():
     return (
-        'Errors',
-        'Repeater',
         'Task',
         'Threads'
     )
