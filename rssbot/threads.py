@@ -8,8 +8,9 @@ import time
 
 
 from .excepts import Errors
+from .loggers import Log
 from .objects import Methods
-from .utility import Event, Log, Queue, RLock, Thread
+from .utility import Event, Queue, RLock, Thread
 
 
 logger = Log(__name__)
