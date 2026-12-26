@@ -178,6 +178,15 @@ class Run:
         return result[:-2].rstrip()
 
     @classmethod
+    def garbage(cls):
+        "see if there is garbage left."
+        result = ""
+        for obj in gc.garbage:
+            result += str(obj) + ","
+        logger.debug("throw %s", result or "none")
+        return result
+
+    @classmethod
     def run(cls, silent=False):
         "do a fetch run of all feeds."
         if Workers.busy():
@@ -218,6 +227,7 @@ class Run:
             Repeater.add(Config.sleep+30, Fetching.modified.dump)
             Repeater.add(Config.sleep, cls.run)
             Repeater.add(120, cls.clear)
+            Repeater.add(Config.sleep+40, cls.garbage)
             Repeater.start()
             cls.running.set()
 
@@ -297,7 +307,6 @@ class Fetcher(Worker):
             if not Util.has(txt, feed):
                 Fleet.announce(txt)
                 gotcha += 1
-            del txt
         if gotcha:
             logger.debug("fleet %s %s", feed.get("rss"), gotcha)
             feed["_seen"] = feed["_seen"][:counter]
@@ -436,7 +445,6 @@ class Util:
         "verify whether text has already been seen."
         md5 = MD5.source(text)[:7]
         if md5 in feed.get("_seen", []):
-            del text
             return True
         if not feed.get("_seen", False):
             feed["_seen"] = []
@@ -521,7 +529,6 @@ class OPML:
             has.append(url)
             nrs += 1
             feed["rss"] = feed["xmlUrl"]
-            del feed["xmlUrl"]
             uri = urllib.parse.urlparse(url)
             feed["name"] = Util.feedname(uri)
             feed["insertid"] = insertid

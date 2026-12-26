@@ -1,7 +1,7 @@
 # This file is placed in the Public Domain.
 
 
-"exception handler"
+"generic exception handler"
 
 
 import traceback

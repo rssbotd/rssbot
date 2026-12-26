@@ -108,6 +108,8 @@ class Disk:
                         Cache.sync(path, JSON.load(fpt))
                     except json.JSONDecodeError as ex:
                         raise DecodeError(Utils.strip(path)) from ex
+            else:
+                logger.debug("cache %s", path)
             return Cache.get(path)
 
     @classmethod

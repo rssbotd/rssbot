@@ -45,7 +45,8 @@ class Commands:
         if func:
             func(msg)
             Fleet.display(msg)
-        msg.ready()
+        else:
+            msg.ready()
 
     @classmethod
     def list(cls):
