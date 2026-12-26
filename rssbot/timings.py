@@ -1,12 +1,14 @@
 # This file is placed in the Public Domain.
 # pylint: disable=unused-import
-# ruff: file-ignore[unused-import]
 
 
 "time related utilities"
 
 
 import time
+
+
+from .utility import datetime
 
 
 class Time:

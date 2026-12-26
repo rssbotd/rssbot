@@ -5,6 +5,13 @@
 
 
 import traceback
+import _thread
+
+
+from .loggers import Log
+
+
+logger = Log(__name__)
 
 
 class Errors:

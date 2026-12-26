@@ -5,8 +5,6 @@
 
 
 import time
-import traceback
-import _thread
 
 
 from .excepts import Errors

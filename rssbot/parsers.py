@@ -4,6 +4,9 @@
 "command parser"
 
 
+from .objects import Methods
+
+
 class Parser:
 
     "parsing for commands"
