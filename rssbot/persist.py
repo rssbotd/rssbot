@@ -102,7 +102,7 @@ class Disk:
             pth = Workdir.path(path)
             if force or cls.mtime(pth):
                 logger.debug("reads %s %s", path, cls.size(pth))
-                with open(pth, "r", encoding="utf-8") as fpt:
+                with open(pth, encoding="utf-8") as fpt:
                     try:
                         Cache.sync(path, JSON.load(fpt))
                     except json.JSONDecodeError as ex:

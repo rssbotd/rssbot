@@ -1,6 +1,6 @@
 # This file is placed in the Public Domain.
 # pylint: disable=unused-import
-# ruff: noqa: F401
+# ruff: file-ignore[unused-import]
 
 
 "usefulness"
@@ -163,7 +163,7 @@ class MD5:
             return ""
         import hashlib
         md5s = hashlib.md5()
-        with open(path, "r", encoding="utf-8") as file:
+        with open(path, encoding="utf-8") as file:
             md5s.update(file.read().encode("utf-8"))
         return str(md5s.hexdigest())
 

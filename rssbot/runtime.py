@@ -89,7 +89,7 @@ class Daemon:
     @classmethod
     def null(cls, iostream):
         "route to /dev/null."
-        with open('/dev/null', 'r', encoding="utf-8") as sis:
+        with open('/dev/null', encoding="utf-8") as sis:
             os.dup2(sis.fileno(), iostream.fileno())
 
     @classmethod

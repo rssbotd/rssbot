@@ -510,7 +510,7 @@ class OPML:
     @classmethod
     def parsefile(cls, fnm, insertid):
         "parse an opml file."
-        with open(fnm, "r", encoding="utf-8") as file:
+        with open(fnm, encoding="utf-8") as file:
             txt = file.read()
         nrs = 0
         has = [x.get("rss") for x in Locater.objects("rss")]

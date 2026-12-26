@@ -38,7 +38,7 @@ packages=[
     'rssbot',
     'rssbot.minimal',
     'rssbot.modules',
-    'rssbot.neurons'
+    'rssbot.namings'
 ]
 
 
@@ -69,13 +69,13 @@ preview = true
 ignore = [
     'DTZ',
     'deprecated-import',
-    'blind-except',
+    'catch-exception-or-base-exception',
     'invalid-all-format',
     'mutable-class-default',
     'non-pep585-annotation',
     'non-pep604-annotation-union',
     'unsorted-imports',
-    'verbose-log-message'
+    'redundant-exception-in-logging-message'
 ]
 
 
