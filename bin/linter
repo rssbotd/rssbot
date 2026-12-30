@@ -32,9 +32,9 @@ def popen(txt):
             sys.stdout.flush()
 
 
-popen(f"pylint {NAME} bin/tinder")
-popen(f"ruff check {NAME} bin/tinder")
-popen(f"ty check --no-progress {NAME} bin/tinder")
-popen(f"mypy -p {NAME}")
+popen(f"pylint {NAME} bin/tinder testing")
+popen(f"ruff check {NAME} bin/tinder testing")
+popen(f"ty check --no-progress {NAME} bin/tinder testing")
+popen(f"mypy -p {NAME} -p testing")
 popen(f"bin/{NAME}")
 popen("bin/tinder")

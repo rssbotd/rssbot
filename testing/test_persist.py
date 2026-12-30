@@ -61,13 +61,14 @@ class TestDisk(unittest.TestCase):
 class TestState(unittest.TestCase):
 
     "state tests"
-    
+
     def test_construct(self):
         "test state contruction."
         state = State()
         self.assertTrue(type(state), State)
 
     def test_dump(self):
+        "test dumping of state."
         state = State()
         state.test = "testing"
         state.dump()
@@ -75,6 +76,7 @@ class TestState(unittest.TestCase):
         self.assertEqual(obj.get("test", ""), "testing")
 
     def test_load(self):
+        "test loading of state."
         state = State()
         state.test = "testing"
         state.dump()
