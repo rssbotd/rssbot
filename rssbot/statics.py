@@ -22,7 +22,7 @@ CORE = {
     "parsers": "d27c96dc4ea44052705f14e78b8256b0",
     "persist": "de24352645686b7f7c9de9eabd6f8b17",
     "repeats": "52e59c2d5ec496cc0c9673ebd1b58ba1",
-    "runtime": "2b124dc4646eee8b268f9375eb6a58a6",
+    "runtime": "c493c5c2cb1bc6b9fab73f99d2b0c735",
     "sources": "437eed97994ecb7f5d43e0af74405071",
     "threads": "84e1a80a078684c19bc20e009863dbdd",
     "timings": "cbcaacae66e6bac0e68829e00e7fc042",
@@ -31,10 +31,34 @@ CORE = {
 }
 
 
-MODULES = {}
+MODULES = {
+    "cfg": "33c98c27f54384743d38d889523c6782",
+    "fnd": "655052c5cfb3edd8ce4b9971d7f97746",
+    "irc": "aba7a167585709e45ced6f3576fb6858",
+    "rss": "5ca32a6e2d1701e14446e00b8ebec493",
+    "thr": "05272d764f8b6780fd2e1cf6d8b66dae",
+    "upt": "582b5feccfc18b982e91b9626b5885ac",
+    "ver": "0b1719d1c1e26f0a67fda44b010a2c17"
+}
 
 
-NAMES = {}
+NAMES = {
+    "atr": "rss",
+    "cfg": "cfg",
+    "dpl": "rss",
+    "exp": "rss",
+    "fnd": "fnd",
+    "imp": "rss",
+    "nme": "rss",
+    "pwd": "irc",
+    "rem": "rss",
+    "res": "rss",
+    "rss": "rss",
+    "syn": "rss",
+    "thr": "thr",
+    "upt": "upt",
+    "ver": "ver"
+}
 
 
 def __dir__():

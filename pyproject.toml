@@ -76,7 +76,8 @@ ignore = [
     'non-pep585-annotation',
     'non-pep604-annotation-union',
     'unsorted-imports',
-    'redundant-exception-in-logging-message'
+    'redundant-exception-in-logging-message',
+    'reimplemented-builtin'
 ]
 
 

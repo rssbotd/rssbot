@@ -6,7 +6,6 @@
 
 import gc
 import html
-import http
 import logging.handlers
 import os
 import pathlib
@@ -27,12 +26,12 @@ from ssl         import SSLError
 from threading   import RLock
 
 
-from nixt.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON, JSONL
-from nixt.defines import Locater, Log, Logging, MD5, Main, Methods
-from nixt.defines import Paths, Repeater, State, Utils, Watcher
-from nixt.defines import Workdir, Worker, Workers
-from nixt.utility import Event
-from nixt.loggers import logger
+from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON, JSONL
+from rssbot.defines import Locater, Logging, MD5, Main, Methods
+from rssbot.defines import Paths, Repeater, State, Utils, Watcher
+from rssbot.defines import Workdir, Worker, Workers
+from rssbot.utility import Event
+from rssbot.loggers import logger
 
 
 def init():
@@ -346,7 +345,7 @@ class Fetching:
                 setattr(cls.modified, req.get_full_url(), modi)
             logger.debug("fetch %s %s %s", req.get_full_url(), response.code, response.reason)
             return str(response.read(), "utf-8", errors='ignore')
-    
+
     @classmethod
     def striphtml(cls, text):
         "strip html."

@@ -16,9 +16,9 @@ from queue     import Queue
 from threading import Event, RLock
 
 
-from nixt.defines import Broker, Buffered, Cfg, Commands, Dicts, Disk, Log
-from nixt.defines import Main, Message, Methods, Mods, Object, Paths
-from nixt.defines import Threads, Workdir
+from rssbot.defines import Broker, Buffered, Cfg, Commands, Dicts, Disk, Log
+from rssbot.defines import Main, Message, Methods, Mods, Object, Paths
+from rssbot.defines import Threads, Workdir
 
 
 logger = Log(__name__)
