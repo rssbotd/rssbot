@@ -22,7 +22,7 @@ CORE = {
     "parsers": "d27c96dc4ea44052705f14e78b8256b0",
     "persist": "de24352645686b7f7c9de9eabd6f8b17",
     "repeats": "52e59c2d5ec496cc0c9673ebd1b58ba1",
-    "runtime": "c493c5c2cb1bc6b9fab73f99d2b0c735",
+    "runtime": "c810b4937775467c7534d3ca4e75f721",
     "sources": "437eed97994ecb7f5d43e0af74405071",
     "threads": "84e1a80a078684c19bc20e009863dbdd",
     "timings": "cbcaacae66e6bac0e68829e00e7fc042",
