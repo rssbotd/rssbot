@@ -16,9 +16,9 @@ from queue     import Queue
 from threading import Event, RLock
 
 
-from rssbot.defines import Broker, Buffered, Cfg, Commands, Dicts, Disk, Log
-from rssbot.defines import Main, Message, Methods, Mods, Object, Paths
-from rssbot.defines import Threads, Workdir
+from nixt.defines import Broker, Buffered, Cfg, Commands, Dicts, Disk, Log
+from nixt.defines import Main, Message, Methods, Mods, Object, Paths
+from nixt.defines import Threads, Workdir
 
 
 logger = Log(__name__)
@@ -222,6 +222,7 @@ class IRC(Buffered):
             for text in wrapper.wrap(txt):
                 self.dosay(msg.channel, text)
         msg.ready()
+        del msg
 
     def docommand(self, cmd, *args):
         "basic commands."

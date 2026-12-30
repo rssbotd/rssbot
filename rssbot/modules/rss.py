@@ -6,11 +6,13 @@
 
 import gc
 import html
+import http
 import logging.handlers
 import os
 import pathlib
 import random
 import re
+import socket
 import time
 import urllib.parse
 
@@ -25,14 +27,12 @@ from ssl         import SSLError
 from threading   import RLock
 
 
-from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON, JSONL
-from rssbot.defines import Locater, Log, Logging, MD5, Main, Methods
-from rssbot.defines import Paths, Repeater, State, Utils, Watcher
-from rssbot.defines import Workdir, Worker, Workers
-from rssbot.utility import Event
-
-
-logger = Log(__name__)
+from nixt.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON, JSONL
+from nixt.defines import Locater, Log, Logging, MD5, Main, Methods
+from nixt.defines import Paths, Repeater, State, Utils, Watcher
+from nixt.defines import Workdir, Worker, Workers
+from nixt.utility import Event
+from nixt.loggers import logger
 
 
 def init():
@@ -220,9 +220,9 @@ class Run:
             Util.enable(cls.path)
             Watcher.add(cls.path, cls.callback)
             Watcher.start(name="Watcher")
-        Workers.init(Main.nrcpu, Fetcher)
         cls.index.load()
         Fetching.modified.load()
+        Workers.init(Main.nrcpu, Fetcher)
         if not once:
             Repeater.add(Config.sleep+30, Fetching.modified.dump)
             Repeater.add(Config.sleep, cls.run)
@@ -255,6 +255,7 @@ class Fetcher(Worker):
         try:
             return Fetching.geturl(feed.get("rss"))
         except (
+            socket.gaierror,
             ConnectionResetError,
             RemoteDisconnected,
             TimeoutError,
@@ -287,7 +288,7 @@ class Fetcher(Worker):
                          feed.get("display_list", "title,link")
                         ) or []
 
-    def run(self, *args, **kwargs): # pylint: disable=unused-argument
+    def run(self, *args, **kwargs):
         "poll all feeds."
         fnm, feed, silent = args
         counter = 0
@@ -343,10 +344,9 @@ class Fetching:
             modi = response.headers.get('Last-Modified', "")
             if modi:
                 setattr(cls.modified, req.get_full_url(), modi)
-            result = str(response.read(), "utf-8", errors='ignore')
-            logger.debug("fetch %s %s %s %s", req.get_full_url(), response.code, response.reason, len(result))
-            return result
-
+            logger.debug("fetch %s %s %s", req.get_full_url(), response.code, response.reason)
+            return str(response.read(), "utf-8", errors='ignore')
+    
     @classmethod
     def striphtml(cls, text):
         "strip html."
@@ -518,6 +518,8 @@ class OPML:
     @classmethod
     def parsefile(cls, fnm, insertid):
         "parse an opml file."
+        if not Paths.e(fnm):
+            return
         with open(fnm, encoding="utf-8") as file:
             txt = file.read()
         nrs = 0

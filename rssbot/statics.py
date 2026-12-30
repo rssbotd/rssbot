@@ -5,60 +5,36 @@
 
 
 CORE = {
-    "booting": "bae1f11a434d4e199c252504c6f5cc0a",
+    "booting": "89b40c24cf584b64d84a68687727d7e4",
     "brokers": "ef820d77aaf883160c4da671312488c6",
     "clients": "adee1ae1935875147f5aa5926c6adb06",
     "command": "c87df9132508c9e5c43202e6f679705b",
     "configs": "2df9d830a0690c8bd67d2835de877a99",
     "defines": "362ae55a3b5bf86344b47334f62e6153",
-    "display": "8f9574f17f3d6e264945202edd0ab48f",
+    "display": "e53661a642e099e6f19222feb9ee5f0e",
     "encoder": "51af17efa43d131b6726426c32c7e124",
-    "excepts": "e379af21aaf18afe006fa663dd2e9389",
-    "handler": "1ed598d435d4e8d15c5227a48eccfeef",
+    "excepts": "60f0970a6e9e5eb2604155d3551c7690",
+    "handler": "5cdc0a041f5f7cf9268d15647b634ea7",
     "loggers": "133fcf2950e74c3050d39447f84bb5ad",
     "message": "9b6bb956dc3180e4a6a126644fcfdf38",
-    "objects": "99ae1d522b7b134d376ed0ab78011aac",
-    "package": "9021ed6cc0a10f6a483c06228744680c",
+    "objects": "72bc3548897580278c1be5cde741ce35",
+    "package": "62729f1b6beb53e3516c8c64c276f5bf",
     "parsers": "d27c96dc4ea44052705f14e78b8256b0",
-    "persist": "a261d295d1d1bb5c6c744acda35ef68f",
+    "persist": "de24352645686b7f7c9de9eabd6f8b17",
     "repeats": "52e59c2d5ec496cc0c9673ebd1b58ba1",
-    "runtime": "8d763e571d7c2919cc6e877544ef1804",
-    "sources": "1e459125579e29300b673bde60c51cd6",
-    "threads": "a5767c866a43bc47e8e69bfbee63dbda",
+    "runtime": "2b124dc4646eee8b268f9375eb6a58a6",
+    "sources": "437eed97994ecb7f5d43e0af74405071",
+    "threads": "84e1a80a078684c19bc20e009863dbdd",
     "timings": "cbcaacae66e6bac0e68829e00e7fc042",
-    "utility": "d2412093e1df9689f5818f900b99d045",
-    "workers": "bdf90f00e5ca40d42ae7e7c908f6a3f5"
+    "utility": "d526093b13db5661dc93f76171edaa30",
+    "workers": "b4d0f069a71db59b9bc96b7c2aff5065"
 }
 
 
-MODULES = {
-    "cfg": "33c98c27f54384743d38d889523c6782",
-    "fnd": "6960b0d041f1aea229c838a5a39e941e",
-    "irc": "0f3eb9f0140e8761d64333696d9bc250",
-    "rss": "268425c1b6fe844c6db47452b97cf4a8",
-    "thr": "05272d764f8b6780fd2e1cf6d8b66dae",
-    "upt": "582b5feccfc18b982e91b9626b5885ac",
-    "ver": "0b1719d1c1e26f0a67fda44b010a2c17"
-}
+MODULES = {}
 
 
-NAMES = {
-    "atr": "rss",
-    "cfg": "cfg",
-    "dpl": "rss",
-    "exp": "rss",
-    "fnd": "fnd",
-    "imp": "rss",
-    "nme": "rss",
-    "pwd": "irc",
-    "rem": "rss",
-    "res": "rss",
-    "rss": "rss",
-    "syn": "rss",
-    "thr": "thr",
-    "upt": "upt",
-    "ver": "ver"
-}
+NAMES = {}
 
 
 def __dir__():
