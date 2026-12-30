@@ -8,7 +8,6 @@ import inspect
 import os
 import sys
 import time
-import tracemalloc
 
 
 from argparse import SUPPRESS, ArgumentParser, RawTextHelpFormatter
