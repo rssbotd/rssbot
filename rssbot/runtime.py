@@ -78,19 +78,6 @@ class Cmd:
         msg.reply(f"{Main.name.upper()} {MD5.coremd5}")
 
     @staticmethod
-    def srv(msg):
-        "generate systemd service file."
-        import getpass
-        name = getpass.getuser()
-        msg.reply(SYSTEMD % (
-            Main.name.upper(),
-            name,
-            name,
-            name,
-            Main.name
-        ))
-
-    @staticmethod
     def tbl(msg):
         "create table."
         core = {}
@@ -126,6 +113,33 @@ class Cmd:
         msg.reply("        'MODULES',")
         msg.reply("        'NAMES'")
         msg.reply("    )")
+
+
+class Console(Client):
+
+    "prompt"
+
+    def __init__(self):
+        super().__init__()
+        self.register("command", Commands.command)
+        self.silent = True
+
+    def handle(self, msg):
+        "wait for result."
+        super().handle(msg)
+        msg.wait()
+
+    def poll(self):
+        "return msg."
+        msg = Command()
+        msg.text = input("> ")
+        self.put(msg)
+        return msg
+
+    def raw(self, text):
+        "write to console."
+        print(text.encode('utf-8', 'replace').decode("utf-8"))
+        sys.stdout.flush()
 
 
 class Daemon:
@@ -203,7 +217,7 @@ class Kernel(Boot, Daemon):
             Commands.scanner()
         Commands.add(Cmd.cmd)
         if Main.admin:
-            Commands.add(Cmd.srv, Cmd.tbl)
+            Commands.add(Cmd.tbl)
         Watcher.add("config/main", Disk.update)
         Watcher.start()
         if Main.debug:
@@ -240,33 +254,6 @@ class Kernel(Boot, Daemon):
             termios.tcsetattr(sys.stdin.fileno(), termios.TCSADRAIN, old)
         if dofinal:
             dofinal()
-
-
-class Console(Client):
-
-    "prompt"
-
-    def __init__(self):
-        super().__init__()
-        self.register("command", Commands.command)
-        self.silent = True
-
-    def handle(self, msg):
-        "wait for result."
-        super().handle(msg)
-        msg.wait()
-
-    def poll(self):
-        "return msg."
-        msg = Command()
-        msg.text = input("> ")
-        self.put(msg)
-        return msg
-
-    def raw(self, text):
-        "write to console."
-        print(text.encode('utf-8', 'replace').decode("utf-8"))
-        sys.stdout.flush()
 
 
 class Scripts:
@@ -327,20 +314,6 @@ def dispatch():
 def main():
     "run hook."
     Kernel.wrap(dispatch)
-
-
-SYSTEMD = """[Unit]
-Description=%s
-After=multi-user.target
-
-[Service]
-Type=simple
-User=%s
-Group=%s
-ExecStart=/home/%s/.local/bin/%s -s
-
-[Install]
-WantedBy=multi-user.target"""
 
 
 # if __name__ == "__main__":
