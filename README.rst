@@ -2,7 +2,7 @@
 
 ::
 
-   rssbot - 24/7 IRC Feed Fetcher
+   RSSBOT - 24/7 IRC Feed Fetcher
 
 
 **SYNOPSIS**
