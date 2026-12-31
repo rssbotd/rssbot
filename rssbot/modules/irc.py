@@ -168,7 +168,7 @@ class IRC(Buffered):
         self.state.nrconnect += 1
         self.msgs.connected.clear()
         self.msgs.joined.clear()
-        if self.cfg.word or self.cfg.word:
+        if self.cfg.word:
             logger.debug("using SASL")
             self.cfg.sasl = True
             self.cfg.port = 6697

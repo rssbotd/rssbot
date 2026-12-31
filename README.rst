@@ -2,7 +2,7 @@
 
 ::
 
-   rssbot- 24/7 IRC Feed Fetcher
+   rssbot - 24/7 IRC Feed Fetcher
 
 
 **SYNOPSIS**
@@ -85,11 +85,14 @@
     here is a list of available commands
 
 
+    atr - show attributes of a feed
     cfg - irc configuration
     cmd - commands
     dpl - sets display items
     exp - export opml (stdout)
+    fnd - locate objects
     imp - import opml
+    nme - set name of a feed
     pwd - sasl nickserv name/pass
     rem - removes a rss feed
     res - restore deleted feeds
@@ -97,6 +100,7 @@
     syn - sync rss feeds
     thr - show running threads
     upt - show uptime
+    ver - show version
 
 
 **CONFIGURATION**
@@ -112,7 +116,7 @@
     sasl
 
     $ rssbot pwd <nsnick> <nspass>
-    $ rssbot cfg irc password=<frompwd>
+    $ rssbot cfg irc word=<frompwd>
 
     rss
 
