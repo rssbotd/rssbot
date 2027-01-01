@@ -8,7 +8,6 @@ import gc
 import html
 import logging.handlers
 import os
-import pathlib
 import random
 import re
 import socket
@@ -26,9 +25,9 @@ from ssl         import SSLError
 from threading   import RLock
 
 
-from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON, JSONL
+from rssbot.defines import Cfg, Data, Dicts, Disk, Fleet, Format, JSON
 from rssbot.defines import Locater, Logging, MD5, Main, Methods
-from rssbot.defines import Paths, Repeater, State, Utils, Watcher
+from rssbot.defines import Paths, Repeater, State, Utils
 from rssbot.defines import Workdir, Worker, Workers
 from rssbot.utility import Event
 from rssbot.loggers import logger
@@ -41,7 +40,6 @@ def init():
     if nrs == 1:
         txt = txt[:-1]
     logger.info(txt)
-    Watcher.add("config/rss", Config)
     Run.start()
 
 
@@ -120,37 +118,15 @@ class Run:
     runs = 0
 
     @classmethod
-    def callback(cls, path):
-        "monitor log file."
-        if cls.file is None:
-            return
-        with cls.lock:
-            cls.file.seek(cls.index.index, 0)
-            while True:
-                line = cls.file.readline()
-                if not line:
-                    break
-                feed = Feed()
-                Methods.update(feed, JSONL.loads(line.strip()))
-                txt = cls.display(vars(feed))
-                if not Util.has(txt, feed):
-                    Fleet.announce(txt)
-            cls.index.index = cls.file.tell()
-
-    @classmethod
     def clear(cls):
         "retry all failed feeds."
-        skipped = [(fnm, fed) for fnm, fed in Locater.find("rss") if fed.get("skip", False)]
-        if not skipped:
-            return
         counter = 0
-        for _x in range(10):
-            fnm, fed = random.choice(skipped)
-            logger.debug("clear %s", fed.get("rss"))
+        for fnm, fed in Locater.find("rss", {"skip|": True}):
             fed["error"] = ""
             fed["skip"] = False
             Disk.write(fed, fnm)
             counter += 1
+        logger.debug("clear %s", counter)
         return counter
 
     @classmethod
@@ -179,6 +155,8 @@ class Run:
     @classmethod
     def garbage(cls):
         "see if there is garbage left."
+        noreach = gc.collect(2)
+        logger.debug("reach %s", noreach)
         result = ""
         for obj in gc.garbage:
             result += str(obj) + ","
@@ -191,8 +169,6 @@ class Run:
         if Workers.busy():
             logger.debug("next!")
             return 0
-        noreach = gc.collect(0)
-        logger.debug("reach %s", noreach)
         cls.runs += 1
         nrs = 0
         logger.debug("start %s", time.ctime())
@@ -210,23 +186,13 @@ class Run:
         path = Workdir.cfgdir("rss")
         if Paths.e(path):
             Methods.update(Config, Disk.read(path))
-        if Config.save:
-            cls.path = Paths.j(Workdir.logdir("rss"), 'rss.log')
-            Disk.cdir(cls.path)
-            pathlib.Path(cls.path).touch()
-            with open(cls.path, "a+", encoding="utf-8") as file:
-                cls.file = file
-            Util.enable(cls.path)
-            Watcher.add(cls.path, cls.callback)
-            Watcher.start(name="Watcher")
         cls.index.load()
         Fetching.modified.load()
         Workers.init(Main.nrcpu, Fetcher)
         if not once:
             Repeater.add(Config.sleep+30, Fetching.modified.dump)
             Repeater.add(Config.sleep, cls.run)
-            Repeater.add(120, cls.clear)
-            Repeater.add(Config.sleep+40, cls.garbage)
+            Repeater.add(3600, cls.clear)
             Repeater.start()
             cls.running.set()
 
@@ -311,6 +277,7 @@ class Fetcher(Worker):
             logger.debug("fleet %s %s", feed.get("rss"), gotcha)
             feed["_seen"] = feed["_seen"][:counter]
             Disk.write(feed, fnm)
+        Run.garbage()
         return counter
 
 
@@ -333,17 +300,16 @@ class Fetching:
     @classmethod
     def geturl(cls, url):
         "fetch an url."
-        url = urlunparse(urlparse(url))
-        req = Request(str(url))
-        req.add_header("User-Agent", cls.useragent(f"{Main.name.upper()} {MD5.coremd5}"))
-        since = getattr(cls.modified, url, "")
-        if since:
-            req.add_header('If-Modified-Since', since)
-        with urlopen(req, timeout=3.0) as response:  # nosec
-            modi = response.headers.get('Last-Modified', "")
-            if modi:
-                setattr(cls.modified, req.get_full_url(), modi)
-            logger.debug("fetch %s %s %s", req.get_full_url(), response.code, response.reason)
+        with urlopen(
+            Request(
+                str(urlunparse(urlparse(url))),
+                headers={
+                    "User-Agent": cls.useragent(f"{Main.name.upper()} {MD5.coremd5}"),
+                    "If-Modifies=Since": getattr(cls.modified, url, time.ctime(time.time()))
+                }
+        ), timeout=3.0) as response:
+            setattr(cls.modified, url, response.headers.get('Last-Modified', time.ctime(time.time())))
+            logger.debug("fetch %s %s %s", url, response.code, response.reason)
             return str(response.read(), "utf-8", errors='ignore')
 
     @classmethod

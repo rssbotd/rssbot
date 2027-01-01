@@ -14,7 +14,7 @@ from argparse import SUPPRESS, ArgumentParser, RawTextHelpFormatter
 
 
 from .defines import Boot, Client, Command, Commands, Disk, JSON, Main, MD5
-from .defines import Methods, Mods, Paths, Utils, Watcher, Workdir
+from .defines import Methods, Mods, Paths, Utils, Workdir
 from .loggers import logger
 
 
@@ -174,7 +174,14 @@ class Daemon:
     @classmethod
     def pid(cls):
         "return pid path."
-        return Workdir.pid(Main.name)
+        path = Workdir.pid(Main.name)
+        cls.createpid(path)
+
+    @classmethod
+    def createpid(cls, path):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with open(filename, "w", encoding="utf-8") as fds:
+            fds.write(str(os.getpid()))
 
     @classmethod
     def privileges(cls):
@@ -218,8 +225,6 @@ class Kernel(Boot, Daemon):
         Commands.add(Cmd.cmd)
         if Main.admin:
             Commands.add(Cmd.tbl)
-        Watcher.add("config/main", Disk.update)
-        Watcher.start()
         if Main.debug:
             logger.debug("debug enabled")
 

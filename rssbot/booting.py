@@ -18,7 +18,7 @@ from .package import Mods
 from .persist import Workdir
 from .sources import MD5
 from .threads import Threads
-from .utility import Event, Utils
+from .utility import Event, Path, Paths, Utils
 
 
 class Boot:

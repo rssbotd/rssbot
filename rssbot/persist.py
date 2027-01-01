@@ -8,7 +8,6 @@ import json
 import os
 import time
 import types
-import weakref
 
 
 from .configs import Main
@@ -396,13 +395,7 @@ class Workdir:
     def pid(cls, name):
         "write pid to file."
         assert cls.wdr
-        filename = Paths.j(cls.wdr, f"{name}.pid")
-        if Paths.e(filename):
-            os.unlink(filename)
-        path2 = Path(filename)
-        path2.parent.mkdir(parents=True, exist_ok=True)
-        with open(filename, "w", encoding="utf-8") as fds:
-            fds.write(str(os.getpid()))
+        return  Paths.j(cls.wdr, f"{name}.pid")
 
 
 def __dir__():
