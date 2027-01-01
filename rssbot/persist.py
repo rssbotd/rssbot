@@ -8,6 +8,7 @@ import json
 import os
 import time
 import types
+import weakref
 
 
 from .configs import Main
@@ -35,11 +36,11 @@ class Cache:
     paths = {}
 
     @classmethod
-    def add(cls, path, obj):
+    def add(cls, path, dct):
         "put object into cache."
-        if not isinstance(obj, (dict, types.MappingProxyType)):
-            raise TypeError(type(obj))
-        cls.paths[path] = obj
+        if not isinstance(dct, (dict, types.MappingProxyType)):
+            raise TypeError(type(dct))
+        cls.paths[path] = dct
 
     @classmethod
     def delete(cls, path):
@@ -53,12 +54,12 @@ class Cache:
         return cls.paths.get(path, None)
 
     @classmethod
-    def sync(cls, path, obj):
+    def sync(cls, path, dct):
         "update cached object."
         try:
-            cls.paths[path].update(obj)
+            cls.paths[path].update(dct)
         except (KeyError, AttributeError):
-            cls.add(path, obj)
+            cls.add(path, dct)
 
 
 class Disk:
@@ -97,17 +98,13 @@ class Disk:
     def read(cls, path, force=False):
         "read object from path."
         with cls.lock:
+            logger.debug("reads %s", path)
             pth = Workdir.path(path)
-            if force or cls.mtime(pth):
-                logger.debug("reads %s %s", path, cls.size(pth))
-                with open(pth, encoding="utf-8") as fpt:
-                    try:
-                        Cache.sync(path, JSON.load(fpt))
-                    except json.JSONDecodeError as ex:
-                        raise DecodeError(Utils.strip(path)) from ex
-            else:
-                logger.debug("cache %s", path)
-            return Cache.get(path)
+            with open(pth, encoding="utf-8") as fpt:
+                try:
+                    return JSON.load(fpt)
+                except json.JSONDecodeError as ex:
+                    raise DecodeError(Utils.strip(path)) from ex
 
     @classmethod
     def size(cls, path):
@@ -135,10 +132,9 @@ class Disk:
         "write object to disk."
         pth = Workdir.path(path)
         with cls.lock:
+            logger.debug("write %s", path)
             with open(pth, "w", encoding="utf-8") as fpt:
                 JSON.dump(dct, fpt, indent=4)
-            Cache.sync(path, dct)
-        logger.debug("write %s %s", path, cls.size(pth))
 
 
 class Locater:

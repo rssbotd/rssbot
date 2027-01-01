@@ -7,6 +7,7 @@
 import _thread
 
 
+from .excepts import Errors
 from .loggers import logger
 from .threads import Threads
 from .utility import Event, Queue, Utils
@@ -91,8 +92,10 @@ class Engine(Handler):
         if not func:
             msg.ready()
             return
-        name = msg.text and msg.text.split()[0]
-        msg.thread(Threads.start(func, msg, name=name))
+        try:
+            func(msg)
+        except Exception as ex:
+            Errors.throw(ex)
 
     def register(self, kind, callback):
         "register callback."

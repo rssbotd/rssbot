@@ -21,6 +21,11 @@ class Errors:
         return traceback.format_exception(type(exc), exc, exc.__traceback__)
 
     @classmethod
+    def log(cls, exc):
+        "log exception"
+        logger.exception(exc)
+
+    @classmethod
     def throw(cls, exc):
         "log the exception and interrupt main loop."
         logger.exception(exc)
