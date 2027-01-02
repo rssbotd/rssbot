@@ -13,9 +13,9 @@ import time
 from argparse import SUPPRESS, ArgumentParser, RawTextHelpFormatter
 
 
-from .defines import Boot, Client, Command, Commands, Disk, JSON, Main, MD5
+from .defines import Boot, Client, Command, Commands, JSON, Main, MD5
 from .defines import Methods, Mods, Paths, Utils, Workdir
-from .loggers import logger
+from .utility import Path
 
 
 class Arguments:
@@ -175,12 +175,8 @@ class Daemon:
     def pid(cls):
         "return pid path."
         path = Workdir.pid(Main.name)
-        cls.createpid(path)
-
-    @classmethod
-    def createpid(cls, path):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        with open(filename, "w", encoding="utf-8") as fds:
+        with open(path, "w", encoding="utf-8") as fds:
             fds.write(str(os.getpid()))
 
     @classmethod
@@ -225,8 +221,6 @@ class Kernel(Boot, Daemon):
         Commands.add(Cmd.cmd)
         if Main.admin:
             Commands.add(Cmd.tbl)
-        if Main.debug:
-            logger.debug("debug enabled")
 
     @classmethod
     def command(cls, text):

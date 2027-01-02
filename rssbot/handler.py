@@ -8,9 +8,8 @@ import _thread
 
 
 from .excepts import Errors
-from .loggers import logger
 from .threads import Threads
-from .utility import Event, Queue, Utils
+from .utility import Event, Queue
 
 
 class Handler:
@@ -56,7 +55,6 @@ class Handler:
 
     def start(self, **kwargs):
         "start callback loop."
-        logger.debug("start %s", Utils.clsname(self))
         self.done.clear()
         self.running.set()
         Threads.start(self.loop, **kwargs)
@@ -65,7 +63,6 @@ class Handler:
         "stop xallback loop."
         if not self.running.is_set():
             return
-        logger.debug("stop %s", Utils.clsname(self))
         self.running.clear()
         self.queue.put(None)
         self.done.wait()

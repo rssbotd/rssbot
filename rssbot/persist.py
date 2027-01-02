@@ -12,7 +12,6 @@ import types
 
 from .configs import Main
 from .encoder import JSON
-from .loggers import logger
 from .objects import Data, Dicts, Methods
 from .threads import Task, Threads
 from .utility import Event, Path, Paths, RLock, Utils, datetime
@@ -97,7 +96,6 @@ class Disk:
     def read(cls, path, force=False):
         "read object from path."
         with cls.lock:
-            logger.debug("reads %s", path)
             pth = Workdir.path(path)
             with open(pth, encoding="utf-8") as fpt:
                 try:
@@ -130,10 +128,8 @@ class Disk:
     def write(cls, dct,  path):
         "write object to disk."
         pth = Workdir.path(path)
-        with cls.lock:
-            logger.debug("write %s", path)
-            with open(pth, "w", encoding="utf-8") as fpt:
-                JSON.dump(dct, fpt, indent=4)
+        with cls.lock, open(pth, "w", encoding="utf-8") as fpt:
+            JSON.dump(dct, fpt, indent=4)
 
 
 class Locater:

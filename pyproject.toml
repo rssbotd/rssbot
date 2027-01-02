@@ -56,6 +56,7 @@ disable = [
     'R',
     'attribute-defined-outside-init',
     'broad-exception-caught',
+    'consider-using-f-string',
     'invalid-name',
     'import-outside-toplevel',
     'line-too-long',

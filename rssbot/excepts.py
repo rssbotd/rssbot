@@ -22,8 +22,8 @@ class Errors:
 
     @classmethod
     def log(cls, exc):
-        "log exception"
-        logger.exception(exc)
+        "log exception."
+        logger.debug("%s %s", getattr(exc, "__notes__", "none"), getattr(exc, "reason", "none"))
 
     @classmethod
     def throw(cls, exc):

@@ -12,13 +12,13 @@ import _thread
 from .brokers import Broker
 from .clients import Client
 from .configs import Main
-from .loggers import Logging, logger
+from .loggers import Logging
 from .objects import Methods
 from .package import Mods
 from .persist import Workdir
 from .sources import MD5
 from .threads import Threads
-from .utility import Event, Path, Paths, Utils
+from .utility import Event, Utils
 
 
 class Boot:
@@ -67,16 +67,13 @@ class Boot:
     @classmethod
     def shutdown(cls):
         "call stop on clients."
-        logger.info("shutdown")
         for client in Broker.objs("wait"):
-            logger.debug("wait %s", client)
             try:
                 client.wait()
             except (KeyboardInterrupt, EOFError):
                 pass
         time.sleep(0.01)
         for client in Broker.objs("stop"):
-            logger.debug("stop %s", client)
             try:
                 client.stop()
             except (KeyboardInterrupt, EOFError):
